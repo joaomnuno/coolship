@@ -1037,7 +1037,7 @@ func TestUnlinkPlanListsEveryNamedTarget(t *testing.T) {
 	app, _, _ := testApp(newBackend())
 	var plan UnlinkPlan
 	accepted := func(_ context.Context, p UnlinkPlan) (bool, error) { plan = p; return true, nil }
-	if _, err := app.Unlink(context.Background(), UnlinkOptions{Options: Options{CWD: dir}}, accepted); err != nil {
+	if _, err := app.Unlink(context.Background(), UnlinkOptions{Options: Options{CWD: dir}, All: true}, accepted); err != nil {
 		t.Fatal(err)
 	}
 	if len(plan.Targets) != 2 || plan.Targets[0].Name != "api" || plan.Targets[0].Binding.Application != "backend" || plan.Targets[1].Name != "web" || plan.Binding.Application != "" {
@@ -1045,6 +1045,38 @@ func TestUnlinkPlanListsEveryNamedTarget(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "coolship.toml")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("file still exists after unlink")
+	}
+}
+
+func TestUnlinkSelectsOneTargetByDirectoryOrFlag(t *testing.T) {
+	dir := unlinkedDirectory(t)
+	apiRoot := filepath.Join(dir, "apps", "api")
+	if err := os.MkdirAll(apiRoot, 0700); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "coolship.toml")
+	original := "version = 1\n[apps.api]\nproject = 'Personal'\nenvironment = 'production'\napplication = 'backend'\nroot = 'apps/api'\n\n# frontend\n[apps.web]\nproject = 'Personal'\nenvironment = 'production'\napplication = 'frontend'\nroot = 'apps/web'\n"
+	if err := os.WriteFile(path, []byte(original), 0600); err != nil {
+		t.Fatal(err)
+	}
+	app, credentials, _ := testApp(newBackend())
+	ctx := context.Background()
+	if _, err := app.Unlink(ctx, UnlinkOptions{Options: Options{CWD: dir}, Yes: true}, nil); !errors.Is(err, ErrInput) {
+		t.Fatalf("unselected root: %v", err)
+	}
+	if _, err := app.Unlink(ctx, UnlinkOptions{Options: Options{CWD: dir, Target: "api"}, All: true, Yes: true}, nil); !errors.Is(err, ErrInput) {
+		t.Fatalf("conflicting selectors: %v", err)
+	}
+	result, err := app.Unlink(ctx, UnlinkOptions{Options: Options{CWD: apiRoot}, Yes: true}, nil)
+	if err != nil || !reflect.DeepEqual(result.Targets, []string{"api"}) {
+		t.Fatalf("targeted unlink: %+v (%v)", result, err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || strings.Contains(string(data), "[apps.api]") || !strings.HasSuffix(string(data), original[strings.Index(original, "# frontend"):]) {
+		t.Fatalf("unexpected configuration: %s (%v)", data, err)
+	}
+	if _, err := app.Unlink(ctx, UnlinkOptions{Options: Options{CWD: dir, Target: "web"}, Yes: true}, nil); err != nil || *credentials != 0 {
+		t.Fatalf("unlink missing root: %v, credential reads %d", err, *credentials)
 	}
 }
 
@@ -1451,35 +1483,49 @@ func TestUnlinkRemovesOnlyTheReviewedFile(t *testing.T) {
 
 func TestConfigIsLocalAndReportsCredentialProblemsAsWarnings(t *testing.T) {
 	f := newBackend()
-	app, _, factories := testApp(f)
+	app, credentials, factories := testApp(f)
 	options := linkedOptions(t)
 	options.Environment = "staging"
-	options.Context = "other"
+	options.Context = "home"
 	result, err := app.Config(context.Background(), options)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Binding.Environment != "staging" || result.Overrides["environment"] != "staging" || result.Overrides["context"] != "other" {
+	if result.Binding.Environment != "staging" || result.Overrides["environment"] != "staging" || result.Overrides["context"] != "home" {
 		t.Fatalf("overrides not applied: %+v", result)
 	}
-	if result.Instance != "home" || result.CredentialSource != "file" || *factories != 0 || f.calls["projects"] != 0 {
+	if result.Instance != "home" || result.CredentialSource != "file" || *factories != 0 || *credentials != 0 || f.calls["projects"] != 0 {
 		t.Fatalf("config must resolve credentials locally and never build a backend: %+v factories=%d calls=%v", result, *factories, f.calls)
 	}
-	// Without a binding the error stands, and the credentials are still known.
-	unbound, err := app.Config(context.Background(), Options{CWD: t.TempDir()})
-	if !errors.Is(err, ErrInput) || unbound.CredentialSource != "file" || unbound.Instance != "home" || unbound.Binding.Application != "" {
+	unbound, err := app.Config(context.Background(), Options{CWD: unlinkedDirectory(t)})
+	if err != nil || unbound.BindingStatus != "unlinked" || unbound.CredentialSource != "file" || unbound.Instance != "home" || unbound.Binding.Application != "" {
 		t.Fatalf("unbound config: %+v, %v", unbound, err)
 	}
 	broken := New(Dependencies{
-		ResolveCredentials: func(auth.Options) (auth.Credentials, error) {
-			return auth.Credentials{}, errors.New("no default instance")
-		},
 		InspectCredentials: func(auth.Options) auth.Report { return auth.Report{Source: "file", Path: "/nowhere"} },
 		NewBackend:         func(auth.Credentials) (Backend, error) { return f, nil },
 	})
 	result, err = broken.Config(context.Background(), linkedOptions(t))
-	if err != nil || len(result.Warnings) != 1 || !strings.Contains(result.Warnings[0], "no default instance") {
+	if err != nil || len(result.Warnings) != 1 || !strings.Contains(result.Warnings[0], "Coolify context not found") {
 		t.Fatalf("credential failure should be a warning: result=%+v err=%v", result, err)
+	}
+}
+
+func TestConfigReportsUnselectedAndRejectsInvalidExplicitSelectors(t *testing.T) {
+	dir := unlinkedDirectory(t)
+	path := filepath.Join(dir, "coolship.toml")
+	if err := os.WriteFile(path, []byte("version = 1\n[apps.api]\nproject = 'Personal'\nenvironment = 'production'\napplication = 'backend'\nroot = 'apps/api'\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	app, credentials, factories := testApp(newBackend())
+	result, err := app.Config(context.Background(), Options{CWD: dir})
+	if err != nil || result.BindingStatus != "target unselected" || result.ConfigPath != path || result.Target != "" || *credentials != 0 || *factories != 0 {
+		t.Fatalf("unselected config: %+v (%v)", result, err)
+	}
+	for _, invalid := range []Options{{CWD: dir, Target: "unknown"}, {CWD: dir, Context: "unknown"}, {CWD: dir, ConfigPath: "missing.toml"}} {
+		if _, err := app.Config(context.Background(), invalid); !errors.Is(err, ErrInput) {
+			t.Errorf("config %+v: %v", invalid, err)
+		}
 	}
 }
 
@@ -2237,7 +2283,7 @@ func TestLoginVerifiesBeforeSavingAndLogoutWarnsAboutDefault(t *testing.T) {
 			return path, false, auth.ErrContextNotFound
 		},
 	})
-	for _, bad := range []LoginOptions{{URL: "ftp://x", Name: "a", Token: "t"}, {URL: "https://coolify.example.com", Name: "", Token: "t"}, {URL: "https://coolify.example.com", Name: "a", Token: " "}} {
+	for _, bad := range []LoginOptions{{URL: "ftp://x", Name: "a", Token: "t"}, {URL: "https://coolify.example.com", Name: "bad name", Token: "t"}, {URL: "https://coolify.example.com", Name: "a", Token: " "}} {
 		if _, err := app.Login(context.Background(), bad); !errors.Is(err, ErrInput) || len(saved) != 0 {
 			t.Fatalf("%+v: err=%v saved=%d", bad, err, len(saved))
 		}
@@ -2265,7 +2311,7 @@ func TestLoginVerifiesBeforeSavingAndLogoutWarnsAboutDefault(t *testing.T) {
 		t.Fatalf("saved=%+v default=%t", saved, savedDefault)
 	}
 	// Logging in again with the same name reports a replacement.
-	result, err = app.Login(context.Background(), LoginOptions{URL: "https://coolify.example.com", Name: "home", Token: "secret-token", Default: true})
+	result, err = app.Login(context.Background(), LoginOptions{URL: "https://coolify.example.com", Name: "home", Token: "secret-token", Default: true, Replace: true})
 	if err != nil || !result.Replaced || !savedDefault {
 		t.Fatalf("replace: result=%+v err=%v", result, err)
 	}
@@ -2330,8 +2376,8 @@ func TestLoginChecksTheInstanceFirstAndRefusesADuplicate(t *testing.T) {
 	// Once it is the default, or when --default names another context, there
 	// is nothing to change.
 	savedDefault = "home"
-	if _, err := app.Login(context.Background(), options); !errors.Is(err, ErrInput) || saves != 2 {
-		t.Fatalf("--default on the default: err=%v saves=%d", err, saves)
+	if result, err := app.Login(context.Background(), options); err != nil || !result.Unchanged || saves != 2 || built != 3 {
+		t.Fatalf("--default on the default: %+v err=%v saves=%d", result, err, saves)
 	}
 	savedDefault, options.Name = "lab", "work"
 	if _, err := app.Login(context.Background(), options); !errors.Is(err, ErrInput) || saves != 2 {

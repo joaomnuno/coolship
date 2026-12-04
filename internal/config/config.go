@@ -98,6 +98,9 @@ func Parse(data []byte) (Config, error) {
 			result.Apps[name] = binding
 		}
 	}
+	if doc.Project == nil && !result.Named() && result.Version == 1 {
+		return result, nil
+	}
 	if err := Validate(result); err != nil {
 		return Config{}, err
 	}

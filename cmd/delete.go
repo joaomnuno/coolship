@@ -21,8 +21,8 @@ shown and confirmed first, or --yes skips the question, which is required when
 input is noninteractive. --keep-volumes leaves the volumes on the server, so the
 data outlives the application.
 
-The local coolship.toml is kept, and then names an application that is gone:
---unlink deletes it in the same run, or coolship unlink does it afterwards.
+Use --unlink to remove the selected local binding in the same run,
+or run coolship unlink afterwards.
 Deleting a project, a server, or anything else on the instance is not something
 this command does; Coolship stays a project-local tool.`,
 		Args: targetArg(options),
@@ -37,13 +37,13 @@ this command does; Coolship stays a project-local tool.`,
 				return err
 			}
 			if result.Unlinked == "" {
-				options.hint(streams, ui.NextUnlink(options.Target))
+				options.hint(streams, ui.NextUnlink(result.Target.Target, options.Options))
 			}
 			return nil
 		},
 	}
 	command.Flags().BoolVarP(&del.Yes, "yes", "y", false, "Delete without confirmation")
 	command.Flags().BoolVar(&del.KeepVolumes, "keep-volumes", false, "Leave the application's volumes on the server")
-	command.Flags().BoolVar(&del.Unlink, "unlink", false, "Delete the local coolship.toml too")
+	command.Flags().BoolVar(&del.Unlink, "unlink", false, "Remove the selected local binding too")
 	return command
 }

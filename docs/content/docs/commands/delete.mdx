@@ -30,7 +30,7 @@ Next: coolship unlink to remove the binding that now names a deleted application
 
 ## What it does not delete
 
-`coolship.toml` is kept, because it is a file you did not ask about; it then names an application that is gone, and every later command in the directory says so. `--unlink` deletes it in the same run, or [`coolship unlink`](/docs/commands/unlink) does it afterwards.
+Use `--unlink` to remove the selected local binding during deletion, or run [`coolship unlink`](/docs/commands/unlink) afterwards. Other bindings in the configuration stay intact.
 
 The project, the environment, and the server stay. Deleting those is Coolify administration, which Coolship does not do.
 
@@ -44,7 +44,7 @@ Coolify deletes the application's volumes along with it. `--keep-volumes` leaves
 | ---------------- | -------------------------------------------------- |
 | `-y`, `--yes`    | Delete without confirmation.                       |
 | `--keep-volumes` | Leave the application's volumes on the server.     |
-| `--unlink`       | Delete the local `coolship.toml` too.              |
+| `--unlink`       | Remove the selected local binding too.              |
 
 ## Examples
 

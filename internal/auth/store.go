@@ -1,9 +1,11 @@
 package auth
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,10 +14,14 @@ import (
 
 // Stored is one instance as written to the Coolify CLI configuration.
 type Stored struct {
-	Name  string
-	URL   string
-	Token string `json:"-"`
+	Name    string
+	URL     string
+	Token   string `json:"-"`
+	Replace bool   `json:"-"`
 }
+
+// ErrContextExists reports that changing an existing context needs approval.
+var ErrContextExists = errors.New("context already exists")
 
 // NormalizeURL exposes the instance URL rules for callers that collect input.
 func NormalizeURL(value string) (string, error) { return normalizeURL(value) }
@@ -46,32 +52,51 @@ func Save(path string, instance Stored, makeDefault bool) (string, error) {
 	if strings.TrimSpace(instance.Token) == "" || strings.ContainsAny(instance.Token, "\r\n") {
 		return "", fmt.Errorf("%w: token must be nonempty and contain no line breaks", ErrInvalid)
 	}
+	path, release, err := lockStore(path, true)
+	if err != nil {
+		return "", err
+	}
+	defer release()
 	path, document, instances, err := readDocument(path)
 	if err != nil {
 		return "", err
 	}
-	entry := map[string]any{"name": instance.Name, "fqdn": address, "token": instance.Token, "default": false}
-	replaced := false
-	hasDefault := false
-	for i, existing := range instances {
-		if name, _ := existing["name"].(string); name == instance.Name {
-			for key, value := range entry {
-				existing[key] = value // keep unknown keys of the same instance
+	var current map[string]any
+	var duplicate string
+	defaultCount := 0
+	for _, entry := range instances {
+		name, _ := entry["name"].(string)
+		if name == instance.Name {
+			if current != nil {
+				return "", fmt.Errorf("%w: multiple entries are named %q", ErrInvalid, name)
 			}
-			instances[i] = existing
-			entry = existing
-			replaced = true
+			current = entry
+		} else if name != "" && sameLogin(entry, address, instance.Token) {
+			duplicate = name
+		}
+		if isDefault, _ := entry["default"].(bool); isDefault {
+			defaultCount++
 		}
 	}
-	if !replaced {
-		instances = append(instances, entry)
+	same := current != nil && sameLogin(current, address, instance.Token)
+	if !same && duplicate != "" {
+		return "", &DuplicateLoginError{Name: duplicate, URL: address}
 	}
-	for _, existing := range instances {
-		if isDefault, _ := existing["default"].(bool); isDefault && existing["name"] != instance.Name {
-			hasDefault = true
+	if same {
+		if isDefault, _ := current["default"].(bool); !makeDefault || isDefault && defaultCount == 1 {
+			return path, nil
 		}
+	} else {
+		if current == nil {
+			current = map[string]any{"name": instance.Name, "default": false}
+			makeDefault = makeDefault || len(instances) == 0
+			instances = append(instances, current)
+		} else if !instance.Replace {
+			return "", fmt.Errorf("%w: %q; pass --replace to change it", ErrContextExists, instance.Name)
+		}
+		current["fqdn"], current["token"] = address, instance.Token
 	}
-	if makeDefault || !hasDefault {
+	if makeDefault {
 		for _, existing := range instances {
 			existing["default"] = existing["name"] == instance.Name
 		}
@@ -80,8 +105,23 @@ func Save(path string, instance Stored, makeDefault bool) (string, error) {
 	return path, writeDocument(path, document)
 }
 
+func sameLogin(entry map[string]any, address, token string) bool {
+	fqdn, _ := entry["fqdn"].(string)
+	normalized, err := normalizeURL(fqdn)
+	saved, _ := entry["token"].(string)
+	return err == nil && normalized == address && strings.TrimSpace(saved) == token
+}
+
 // Remove deletes one instance by name and reports whether it was the default.
 func Remove(path, name string) (string, bool, error) {
+	path, release, err := lockStore(path, false)
+	if errors.Is(err, os.ErrNotExist) {
+		return path, false, contextNotFound(name, nil)
+	}
+	if err != nil {
+		return path, false, err
+	}
+	defer release()
 	path, document, instances, err := readDocument(path)
 	if err != nil {
 		return "", false, err
@@ -109,6 +149,31 @@ func Remove(path, name string) (string, bool, error) {
 	return path, wasDefault, writeDocument(path, document)
 }
 
+func lockStore(path string, createDir bool) (string, func(), error) {
+	if path == "" {
+		var err error
+		path, err = DefaultPath()
+		if err != nil {
+			return "", nil, err
+		}
+	}
+	if createDir {
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+			return path, nil, fmt.Errorf("create configuration directory: %w", err)
+		}
+	}
+	lock, err := os.OpenFile(path+".lock", os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return path, nil, fmt.Errorf("lock Coolify CLI configuration: %w", err)
+	}
+	release := func() { _ = os.Remove(lock.Name()) }
+	if err := lock.Close(); err != nil {
+		release()
+		return path, nil, fmt.Errorf("close Coolify CLI configuration lock: %w", err)
+	}
+	return path, release, nil
+}
+
 func readDocument(path string) (string, map[string]any, []map[string]any, error) {
 	if path == "" {
 		var err error
@@ -122,16 +187,24 @@ func readDocument(path string) (string, map[string]any, []map[string]any, error)
 		return "", nil, nil, fmt.Errorf("read Coolify CLI configuration: %w", err)
 	}
 	if err == nil && len(strings.TrimSpace(string(data))) > 0 {
-		if err := json.Unmarshal(data, &document); err != nil {
+		decoder := json.NewDecoder(bytes.NewReader(data))
+		decoder.UseNumber()
+		if err := decoder.Decode(&document); err != nil || document == nil || decoder.Decode(new(any)) != io.EOF {
 			return "", nil, nil, fmt.Errorf("%w: Coolify CLI configuration is not a JSON object; fix or remove %s", ErrInvalid, path)
 		}
 	}
 	var instances []map[string]any
-	if raw, ok := document["instances"].([]any); ok {
+	if value, present := document["instances"]; present && value != nil {
+		raw, ok := value.([]any)
+		if !ok {
+			return "", nil, nil, fmt.Errorf("%w: Coolify CLI configuration instances must be an array", ErrInvalid)
+		}
 		for _, item := range raw {
-			if entry, ok := item.(map[string]any); ok {
-				instances = append(instances, entry)
+			entry, ok := item.(map[string]any)
+			if !ok {
+				return "", nil, nil, fmt.Errorf("%w: Coolify CLI configuration contains an invalid instance", ErrInvalid)
 			}
+			instances = append(instances, entry)
 		}
 	}
 	return path, document, instances, nil
@@ -140,8 +213,11 @@ func readDocument(path string) (string, map[string]any, []map[string]any, error)
 // writeDocument replaces the file atomically with private permissions, as
 // Coolify CLI does (directory 0750, file 0600).
 func writeDocument(path string, document map[string]any) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
-		return fmt.Errorf("create configuration directory: %w", err)
+	mode := os.FileMode(0o600)
+	if info, err := os.Stat(path); err == nil {
+		mode &= info.Mode().Perm()
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("inspect Coolify CLI configuration: %w", err)
 	}
 	data, err := json.MarshalIndent(document, "", "  ")
 	if err != nil {
@@ -152,7 +228,7 @@ func writeDocument(path string, document map[string]any) error {
 		return fmt.Errorf("write Coolify CLI configuration: %w", err)
 	}
 	defer os.Remove(temporary.Name())
-	if err := temporary.Chmod(0o600); err != nil {
+	if err := temporary.Chmod(mode); err != nil {
 		temporary.Close()
 		return err
 	}

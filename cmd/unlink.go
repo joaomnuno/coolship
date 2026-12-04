@@ -10,9 +10,10 @@ func newUnlinkCommand(app Application, options *commandOptions, streams ui.Strea
 	var unlink service.UnlinkOptions
 	command := &cobra.Command{
 		Use:   "unlink",
-		Short: "Remove this repository's binding to its Coolify application",
-		Long: `Delete coolship.toml. Nothing on the Coolify server changes.
-Deletion asks for confirmation, or requires --yes when input is noninteractive.`,
+		Short: "Remove a local Coolify binding",
+		Long: `Remove the binding selected by the working directory or --target.
+Use --all to remove every binding. Remote applications are unaffected.
+Confirmation is required unless you pass --yes.`,
 		Args: noArgs,
 		RunE: func(command *cobra.Command, _ []string) error {
 			unlink.Options = options.Options
@@ -24,5 +25,6 @@ Deletion asks for confirmation, or requires --yes when input is noninteractive.`
 		},
 	}
 	command.Flags().BoolVarP(&unlink.Yes, "yes", "y", false, "Delete without confirmation")
+	command.Flags().BoolVar(&unlink.All, "all", false, "Remove every binding in the configuration")
 	return command
 }

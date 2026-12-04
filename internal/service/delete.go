@@ -22,6 +22,18 @@ func (a *App) Delete(ctx context.Context, options DeleteOptions, confirm Confirm
 	if err != nil {
 		return DeleteResult{}, err
 	}
+	if options.Unlink && (options.Context != "" || options.Environment != "") {
+		local := options.Options
+		local.Context, local.Environment = "", ""
+		local.Target = s.project.Target.Key
+		bound, err := a.prepare(ctx, local)
+		if err != nil {
+			return DeleteResult{}, fmt.Errorf("verify local binding for --unlink: %w", err)
+		}
+		if bound.project.InstanceURL != s.project.InstanceURL || bound.project.Application.UUID != s.project.Application.UUID {
+			return DeleteResult{}, input(errors.New("--unlink requires the selected application to match the local binding"))
+		}
+	}
 	result := DeleteResult{Target: targetInfo(s.project), KeepVolumes: options.KeepVolumes, Warnings: s.warnings}
 	// Warnings reach stderr as events, as every other workflow's do; the
 	// result carries them for JSON.
@@ -68,7 +80,7 @@ func (a *App) Delete(ctx context.Context, options DeleteOptions, confirm Confirm
 	}
 	// The application is already gone, so a binding that cannot be removed is
 	// reported as a warning rather than as the command's failure.
-	if err := project.RemoveBinding(s.project.Project); err != nil {
+	if err := project.RemoveBinding(s.project.Project, s.project.Target.Key); err != nil {
 		warning := fmt.Sprintf("Application %s was deleted, but %s was left in place: %s", s.project.Application.Name, s.project.Project.ConfigPath, err)
 		result.Warnings = append(result.Warnings, warning)
 		return result, emitEvent(emit, Event{Type: "warning", Message: warning})

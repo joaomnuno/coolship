@@ -316,7 +316,7 @@ func recognize(err error) (recognized, bool) {
 	case errors.Is(err, project.ErrTargetSelection):
 		return recognized{code: CodeTargetNotSelected}, true
 	case errors.Is(err, project.ErrConflict):
-		return recognized{code: CodeConfigChanged, advice: []string{"; review and retry linking"}}, true
+		return recognized{code: CodeConfigChanged, advice: []string{"; review and retry"}}, true
 	case errors.Is(err, project.ErrReplacementRequired):
 		return recognized{code: CodeBindingExists, advice: []string{"; use --replace to authorize replacement"}}, true
 	case errors.Is(err, config.ErrInvalid):

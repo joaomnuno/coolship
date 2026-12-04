@@ -26,13 +26,14 @@ token as soon as it is typed. A failed check explains what happened and
 offers to retry, go back, or leave. Shift+Tab edits the previous answer; Esc
 leaves without writing anything.
 
-Noninteractively, pass --url and --name (or --context) and pipe the token on
+Noninteractively, pass --url and pipe the token on
 stdin with --token-stdin; the same checks run, and a failure exits with its
 error code. For Coolify Cloud, pass --url https://app.coolify.io. The token
 is never accepted as a flag, so it stays out of shell history and process
 listings.
 
-A URL and token that a saved context already holds are refused. Create a
+An unchanged login verifies the token and reuses the saved context.
+Use --replace to change an existing context's URL or token. Create a
 token in Coolify under Keys & Tokens with read, write, and deploy; build logs
 and secret values also need sensitive read.`,
 		Args: noArgs,
@@ -78,6 +79,7 @@ and secret values also need sensitive read.`,
 	command.Flags().StringVar(&login.URL, "url", "", "Coolify instance URL, e.g. https://coolify.example.com or https://app.coolify.io")
 	command.Flags().StringVar(&login.Name, "name", "", "Context name (default: --context, or derived from the URL's host)")
 	command.Flags().BoolVar(&login.Default, "default", false, "Make this the default context")
+	command.Flags().BoolVar(&login.Replace, "replace", false, "Change an existing context's URL or token")
 	command.Flags().BoolVar(&tokenStdin, "token-stdin", false, "Read the API token from stdin")
 	return command
 }
@@ -87,11 +89,12 @@ and secret values also need sensitive read.`,
 func loginWithoutPrompts(ctx context.Context, app Application, login service.LoginOptions, tokenStdin bool, streams ui.Streams, renderer *ui.Renderer) error {
 	switch {
 	case login.URL == "":
-		return inputError(errors.New("pass --url URL (and --name NAME) when input is noninteractive"))
-	case login.Name == "":
-		return inputError(errors.New("pass --name NAME (or --context NAME) when input is noninteractive"))
+		return inputError(errors.New("pass --url URL when input is noninteractive"))
 	case !tokenStdin:
 		return inputError(errors.New("pass the token on stdin with --token-stdin when input is noninteractive"))
+	}
+	if login.Name == "" {
+		login.Name = service.SuggestContextName(login.URL, app.SavedContexts(login.ConfigPath))
 	}
 	token, err := ui.ReadSecretLine(streams.In)
 	if err != nil {

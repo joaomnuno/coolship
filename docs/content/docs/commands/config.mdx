@@ -10,6 +10,8 @@ coolship config get KEY
 coolship config set KEY VALUE
 ```
 
+Inspecting config works before linking a project. An unlinked directory reports `unlinked`, and a monorepo root without a selected target reports `target unselected`. Both still show preferences and available credential provenance. Malformed files and invalid explicit selectors produce errors.
+
 In a terminal, `config` opens a form. At the top it shows this directory's binding, where credentials come from, the instance, and the preferences file. None of that can be edited there, and no token is ever shown. Below are your [preferences](#preferences): `verbosity`, `build_logs`, `color`, `hints`, and `update_check`. Left and right change a value, Enter moves to the next one, and Shift+Tab goes back. Save writes only the keys you changed to `preferences.toml`, Discard leaves it as it was, and Esc leaves without writing and exits `130`.
 
 ```text
@@ -98,7 +100,7 @@ update_check = true    # false turns off the daily check for a newer release
 | `hints`        | `true`, `false`                  | `true`   |
 | `update_check` | `true`, `false`                  | `true`   |
 
-`verbosity` is the default when neither `--verbose`, `--debug`, nor `COOLSHIP_VERBOSITY` is given (see [verbosity](/docs/platform/output#verbosity)), and `build_logs` decides the build log when neither `--logs` nor `--no-logs` is given; `auto` means the key is absent and the verbosity decides. `color` is read and checked today and takes effect in a later version. `hints = false` turns off the next-step hints after a command, the questions that follow them, and the offers to fix a failed command. `update_check = false` turns off the [update notice](#update-notice). Credentials never go in this file: the Coolify URL and token stay in [Coolify CLI's file](/docs/concepts/credentials), so one login serves both tools.
+`verbosity` is the default when neither `--verbose`, `--debug`, nor `COOLSHIP_VERBOSITY` is given (see [verbosity](/docs/platform/output#verbosity)), and `build_logs` decides the build log when neither `--logs` nor `--no-logs` is given; `auto` means the key is absent and the verbosity decides. `color = "auto"` styles each terminal stream, `always` includes pipes, and `never` disables styling. `--no-color`, `NO_COLOR`, `TERM=dumb`, and `CI` take precedence. `hints = false` turns off the next-step hints after a command, the questions that follow them, and the offers to fix a failed command. `update_check = false` turns off the [update notice](#update-notice). Credentials never go in this file: the Coolify URL and token stay in [Coolify CLI's file](/docs/concepts/credentials), so one login serves both tools.
 
 The `Preferences` line of `config show` shows the path, then `(absent)` when there is no file or the keys it sets, such as `(verbosity verbose, build logs off, color auto)`. An unknown key, a value outside its list, or a file that cannot be read is warned about once at the start of every command and the file is ignored; the line then says `(ignored: …)` with the reason. A broken file never stops a deploy.
 
@@ -144,7 +146,7 @@ The notice only appears when stderr is a terminal. It never appears in CI (when 
 }
 ```
 
-`binding` is the selected table from `coolship.toml`, including any UUID pins and `dev` setting. `credential_source` is `file` when the Coolify CLI configuration supplies the credentials and reflects the environment pair when `COOLSHIP_URL` and `COOLSHIP_TOKEN` do; `git_root`, `credential_path`, `instance`, `instance_url`, `overrides`, and `warnings` are omitted when empty. `preferences` carries `path`, `present`, the keys the file sets (`verbosity`, `build_logs`, `color`, `update_check`, `hints`; an absent key is omitted), and `error` with the reason when a present file is ignored.
+`binding_status` explains why no binding was selected when applicable. `binding` is the selected table from `coolship.toml`, including any UUID pins and `dev` setting. `credential_source` is `file` when the Coolify CLI configuration supplies the credentials and reflects the environment pair when `COOLSHIP_URL` and `COOLSHIP_TOKEN` do; `git_root`, `credential_path`, `instance`, `instance_url`, `overrides`, and `warnings` are omitted when empty. `preferences` carries `path`, `present`, the keys the file sets (`verbosity`, `build_logs`, `color`, `update_check`, `hints`; an absent key is omitted), and `error` with the reason when a present file is ignored.
 
 `config get KEY --format json` and `config set KEY VALUE --format json` print one object. `set` is `true` when the file sets the key, and `false` when the value is the default, as after `config set build_logs auto`:
 
@@ -154,4 +156,4 @@ The notice only appears when stderr is a terminal. It never appears in CI (when 
 
 ## Exit codes
 
-`0` when the configuration could be resolved or the preference was read or written; `1` when the preferences file could not be written; `2` when the directory is not linked (for `config show`), the file is invalid, the target is ambiguous, the credentials cannot be selected, or a preference key or value is unknown; `130` when the form is left with Esc or Ctrl-C.
+`0` when inspection succeeded or the preference was read or written. `1` when the preferences file could not be written. `2` for invalid files, explicit selectors, or preference keys or values. `130` when the form is left with Esc or Ctrl-C.

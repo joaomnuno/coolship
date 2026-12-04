@@ -16,9 +16,9 @@ Values that may be secrets are masked in JSON as well, unless `--show-values` is
 
 ## Styling
 
-Human output is colored only when the stream it goes to is a terminal, and each stream is decided on its own, so `coolship status | cat` prints plain text while a prompt on the terminal is still styled. Styled elements are `doctor` markers, deployment statuses, `Warning:` and `Error:` prefixes, prompt questions, `env diff` markers, and key/value labels, using plain ANSI sequences.
+With `color = "auto"`, Coolship styles human output when the stream it goes to is a terminal. Each stream has its own setting, so `coolship status | cat` produces plain stdout while stderr can stay styled. Styled elements are `doctor` markers, deployment statuses, `Warning:` and `Error:` prefixes, prompt questions, `env diff` markers, and key/value labels, using plain ANSI sequences.
 
-Set [`NO_COLOR`](https://no-color.org) or pass `--no-color` to turn styling off everywhere; `TERM=dumb` and `CI` do the same. JSON output and the server's logs are never styled.
+`color = "always"` includes pipes and `color = "never"` disables styling. `--no-color`, `NO_COLOR`, `TERM=dumb`, and `CI` take precedence. JSON and raw server logs keep their original content.
 
 ## Checklists
 

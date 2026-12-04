@@ -1,10 +1,12 @@
 ---
 title: Server compatibility
-description: Coolship is verified against Coolify 4.4.0, including Compose service log selection. Coverage, earlier verification, and server limits.
+description: Coolship is verified against Coolify 4.7.10. Coverage, earlier verification, and server limits.
 icon: Server
 ---
 
-**Verified against Coolify 4.4.0 on 2026-10-06.** All 21 `scripts/e2e` steps passed on the isolated example application, covering resolution, runtime logs and follow, variables and cleanup, local dev, domain reads and a no-op write, deployment, history, lifecycle, refusal paths, and unlink. On an existing three-service Compose application, `logs --service NAME` returned distinct snapshots for all three services; an unknown service returned an error with no log output. Two services were followed for six seconds each and interrupted with exit 130. No new lines appeared during those short follow windows; controlled-server tests cover new-line delivery and selector retention during retries. No production application was changed by the Compose checks.
+**Verified against Coolify 4.7.10 on 2026-12-04.** All 21 steps in `scripts/e2e` passed on the isolated `coolship-example` application. This covers the standard application workflow, including deploy, logs, variables, domains, lifecycle, and unlink. The Compose service-specific verification below was performed on 4.4.0.
+
+**Previous verification on Coolify 4.4.0 on 2026-10-06.** All 21 `scripts/e2e` steps passed on the isolated example application, covering resolution, runtime logs and follow, variables and cleanup, local dev, domain reads and a no-op write, deployment, history, lifecycle, refusal paths, and unlink. On an existing three-service Compose application, `logs --service NAME` returned distinct snapshots for all three services; an unknown service returned an error with no log output. Two services were followed for six seconds each and interrupted with exit 130. No new lines appeared during those short follow windows; controlled-server tests cover new-line delivery and selector retention during retries. No production application was changed by the Compose checks.
 
 The live token had sensitive-read permission. A token without it was not available for a live refusal check; the permission requirement was checked in the 4.4.0 source and existing permission handling is covered by controlled-server tests. `init`, `delete`, a real deployment cancellation, private-source creation, and a real preview deployment were not re-run on 4.4.0; their earlier verification remains recorded below.
 
@@ -16,7 +18,7 @@ Three things were verified on 4.3.18 and not re-run: `init` through a GitHub App
 
 [Coolify 4.4.0](https://github.com/coollabsio/coolify/releases/tag/v4.4.0) fixes the runtime log endpoint to honor `service_name`, matching the Docker Compose service label and returning 404 when no running container matches. `coolship logs --service NAME` uses this contract, checking `GET /version` once before reading logs and keeping the selector on every follow poll and retry. Older or unrecognized versions are refused because they could silently return another container's logs.
 
-Coolify 4.4.0 also requires the token's `read:sensitive` permission for runtime logs. Coolship reports permission refusals through its existing error handling. The release source, controlled-server tests, and the live Compose checks above cover selection. The live verified baseline is now 4.4.0.
+Coolify 4.4.0 also requires the token's `read:sensitive` permission for runtime logs. Coolship reports permission refusals through its existing error handling. The release source, controlled-server tests, and the live Compose checks above cover selection. The 4.4.0 checks established the minimum version for Compose service log selection.
 
 ## What changed between 4.3.18 and 4.3.23
 
@@ -27,7 +29,7 @@ Four changes touch endpoints Coolship uses, none of them breaking:
 - `POST /applications/public` rewrites an scp-style SSH remote to its https form and stores that, so a GitHub SSH remote becomes the `owner/repo` slug on the public GitHub source. Coolship sends the SSH form only to the deploy-key endpoint, which is unchanged.
 - Domain conflict detection was rewritten: a conflict is keyed by the domain without its scheme or trailing slash, and a Compose application's per-service domains are included. This is the refusal `domain set` relays.
 
-The deploy, project, security, and GitHub App controllers, the deployment-status enum, the environment-variable model, and the authorization policies are byte-identical between the two releases, so deployment, history, cancellation, resolution, variables, keys, and GitHub App lookups behave identically. The 4.4.0 verification above supersedes that baseline; other versions are untested.
+The deploy, project, security, and GitHub App controllers, the deployment-status enum, the environment-variable model, and the authorization policies are byte-identical between the two releases, so deployment, history, cancellation, resolution, variables, keys, and GitHub App lookups behave identically. The newer verification above covers the standard workflow on 4.7.10.
 
 ## What the verification uses
 

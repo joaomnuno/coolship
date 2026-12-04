@@ -31,6 +31,96 @@ func write(t *testing.T, path, data string) {
 	}
 }
 
+func TestBindingEditsPreserveTOML(t *testing.T) {
+	tests := []struct {
+		name, source, sibling string
+	}{
+		{
+			"tables",
+			"version = 1\n# API binding\n[apps.'api']\napplication = 'backend' # deployed name\nproject = 'Personal'\nenvironment = 'production'\ndev = 'make dev'\n# Web binding\n[apps.web]\nproject = 'Personal'\nenvironment = 'production'\napplication = 'frontend'\n",
+			"# Web binding\n[apps.web]\nproject = 'Personal'\nenvironment = 'production'\napplication = 'frontend'\n",
+		},
+		{
+			"dotted",
+			"version = 1\napps.api.application = 'backend'\napps.api.project = 'Personal'\napps.api.environment = 'production'\napps.api.dev = 'make dev'\napps.web = {project = 'Personal', environment = 'production', application = 'frontend'} # Web\n",
+			"apps.web = {project = 'Personal', environment = 'production', application = 'frontend'} # Web\n",
+		},
+		{
+			"inline",
+			"version = 1\napps = {api = {application = 'backend', project = 'Personal', environment = 'production', dev = 'make dev'}, web = {project = 'Personal', environment = 'production', application = 'frontend'}} # Web\n",
+			"web = {project = 'Personal', environment = 'production', application = 'frontend'}} # Web\n",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			path := filepath.Join(dir, "coolship.toml")
+			write(t, path, tt.source)
+			discover := func() project.Project {
+				t.Helper()
+				value, err := project.Discover(project.Paths{CWD: dir}, false)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return value
+			}
+			value := discover()
+			binding := value.Config.Apps["api"]
+			binding.Dev = ""
+			binding.ApplicationUUID = "backend-pin"
+			if err := project.WriteBinding(value, "api", binding, false); err != nil {
+				t.Fatal(err)
+			}
+			binding = discover().Config.Apps["api"]
+			if binding.Dev != "make dev" || binding.ApplicationUUID != "backend-pin" {
+				t.Fatalf("relinked binding: %+v", binding)
+			}
+			binding.Application = "worker"
+			if err := project.WriteBinding(discover(), "worker", binding, false); err != nil {
+				t.Fatal(err)
+			}
+			if err := project.RemoveBinding(discover(), "api"); err != nil {
+				t.Fatal(err)
+			}
+			result := discover()
+			if len(result.Config.Apps) != 2 || result.Config.Apps["web"].Application != "frontend" || result.Config.Apps["worker"].Application != "worker" {
+				t.Fatalf("remaining bindings: %+v", result.Config.Apps)
+			}
+			data, err := os.ReadFile(path)
+			if err != nil || !strings.Contains(string(data), tt.sibling) {
+				t.Fatalf("sibling formatting changed: %s (%v)", data, err)
+			}
+		})
+	}
+}
+
+func TestUnlinkLastBindingPreservesCommentsAndCanRelink(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "coolship.toml")
+	write(t, path, valid)
+	value, err := project.Discover(project.Paths{CWD: dir}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := project.RemoveBinding(value, "default"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := project.Discover(project.Paths{CWD: dir}, false); !errors.Is(err, project.ErrNotLinked) {
+		t.Fatalf("discover after unlink: %v", err)
+	}
+	unlinked, err := project.Discover(project.Paths{CWD: dir}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := project.WriteBinding(unlinked, "api", value.Config.Project, false); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || !strings.HasPrefix(string(data), "# This comment must survive unchanged linking.\nversion = 1\n") {
+		t.Fatalf("file lost its comment: %s (%v)", data, err)
+	}
+}
+
 func discover(t *testing.T, paths project.Paths, allowMissing bool) project.Project {
 	t.Helper()
 	value, err := project.Discover(paths, allowMissing)

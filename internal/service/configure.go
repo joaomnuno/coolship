@@ -3,7 +3,9 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 
+	"github.com/joaomnuno/coolship/internal/auth"
 	"github.com/joaomnuno/coolship/internal/preferences"
 	"github.com/joaomnuno/coolship/internal/project"
 )
@@ -17,36 +19,53 @@ func (a *App) Config(ctx context.Context, options Options) (ConfigResult, error)
 	if err := ctx.Err(); err != nil {
 		return ConfigResult{}, err
 	}
-	p, err := project.Discover(project.Paths{CWD: options.CWD, ConfigPath: options.ConfigPath}, false)
+	p, err := project.Discover(project.Paths{CWD: options.CWD, ConfigPath: options.ConfigPath}, true)
 	if err != nil {
-		return a.unboundConfig(options), input(err)
+		result, _ := a.configWithCredentials(ConfigResult{}, options, "")
+		return result, input(err)
+	}
+	result := ConfigResult{GitRoot: p.GitRoot}
+	if p.Exists {
+		result.ConfigPath, result.ConfigRoot = p.ConfigPath, p.ConfigRoot
+	} else if options.ConfigPath != "" {
+		result, _ = a.configWithCredentials(result, options, "")
+		return result, input(fmt.Errorf("project configuration %s does not exist", p.ConfigPath))
 	}
 	target, err := project.Select(p, options.Target, options.Environment)
-	if err != nil {
-		return a.unboundConfig(options), input(err)
+	switch {
+	case errors.Is(err, project.ErrNotLinked) && options.Target == "" && options.Environment == "":
+		result.BindingStatus = "unlinked"
+	case errors.Is(err, project.ErrTargetSelection) && options.Target == "" && options.Environment == "":
+		result.BindingStatus = "target unselected"
+	case err != nil:
+		result, _ = a.configWithCredentials(result, options, "")
+		return result, input(err)
 	}
-	result := ConfigResult{
-		ConfigPath: p.ConfigPath, ConfigRoot: p.ConfigRoot, GitRoot: p.GitRoot,
-		Target: target.Key, AppRoot: target.AppRoot, Binding: target.Binding,
+	result.Target, result.AppRoot, result.Binding = target.Key, target.AppRoot, target.Binding
+	if target.Key != "" {
+		configured := p.Config.Project.Environment
+		if p.Config.Named() {
+			configured = p.Config.Apps[target.Key].Environment
+		}
+		if options.Environment != "" && options.Environment != configured {
+			result.Overrides = map[string]string{"environment": options.Environment}
+		}
 	}
-	configured := p.Config.Project.Environment
-	if p.Config.Named() {
-		configured = p.Config.Apps[target.Key].Environment
-	}
-	if options.Environment != "" && options.Environment != configured {
-		result.Overrides = map[string]string{"environment": options.Environment}
-	}
+	return a.configWithCredentials(result, options, target.Binding.Context)
+}
+
+func (a *App) configWithCredentials(result ConfigResult, options Options, configured string) (ConfigResult, error) {
 	if options.Context != "" {
 		if result.Overrides == nil {
 			result.Overrides = map[string]string{}
 		}
 		result.Overrides["context"] = options.Context
 	}
-	authOptions := a.authOptions(options, target.Binding.Context)
+	authOptions := a.authOptions(options, configured)
 	report := a.deps.InspectCredentials(authOptions)
 	result.CredentialSource = report.Source
 	result.CredentialPath = report.Path
-	credentials, err := a.deps.ResolveCredentials(authOptions)
+	credentials, err := report.Selected(authOptions.Context)
 	if err != nil {
 		result.Warnings = append(result.Warnings, "Credentials: "+err.Error())
 	} else {
@@ -57,21 +76,10 @@ func (a *App) Config(ctx context.Context, options Options) (ConfigResult, error)
 		result.Warnings = append(result.Warnings, "COOLSHIP_URL and COOLSHIP_TOKEN select this invocation's instance; committed context is not used.")
 	}
 	result.Preferences = preferencesReport(a.deps.Preferences)
-	return result, nil
-}
-
-// unboundConfig is what Config still knows when no binding applies: where
-// credentials come from and the instance they select without a committed
-// context. The config form shows it in its header; commands that print the
-// configuration report the error instead.
-func (a *App) unboundConfig(options Options) ConfigResult {
-	authOptions := a.authOptions(options, "")
-	report := a.deps.InspectCredentials(authOptions)
-	result := ConfigResult{CredentialSource: report.Source, CredentialPath: report.Path}
-	if credentials, err := a.deps.ResolveCredentials(authOptions); err == nil {
-		result.Instance, result.InstanceURL = credentials.Name, credentials.URL
+	if options.Context != "" && (errors.Is(err, auth.ErrContextNotFound) || errors.Is(err, auth.ErrInvalid)) {
+		return result, input(err)
 	}
-	return result
+	return result, nil
 }
 
 // preferencesReport describes the preferences file without a second read:

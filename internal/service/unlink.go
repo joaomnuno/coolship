@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 
 	"github.com/joaomnuno/coolship/internal/project"
 )
@@ -12,17 +13,32 @@ func (a *App) Unlink(ctx context.Context, options UnlinkOptions, confirm Confirm
 	if err := ctx.Err(); err != nil {
 		return UnlinkResult{}, err
 	}
+	if options.All && options.Target != "" {
+		return UnlinkResult{}, input(errors.New("--all cannot be combined with --target"))
+	}
 	p, err := project.Discover(project.Paths{CWD: options.CWD, ConfigPath: options.ConfigPath}, false)
 	if err != nil {
 		return UnlinkResult{}, input(err)
 	}
-	plan := UnlinkPlan{Path: p.ConfigPath, Binding: p.Config.Project}
-	for _, name := range p.Config.TargetNames() {
-		plan.Targets = append(plan.Targets, UnlinkTarget{Name: name, Binding: p.Config.Apps[name]})
+	plan := UnlinkPlan{Path: p.ConfigPath, Binding: p.Config.Project, All: options.All}
+	var key string
+	if options.All {
+		for _, name := range p.Config.TargetNames() {
+			plan.Targets = append(plan.Targets, UnlinkTarget{Name: name, Binding: p.Config.Apps[name]})
+		}
+	} else {
+		selected, binding, err := project.BindingToRemove(p, options.Target)
+		if err != nil {
+			return UnlinkResult{}, input(err)
+		}
+		key = selected
+		if p.Config.Named() {
+			plan.Targets = []UnlinkTarget{{Name: key, Binding: binding}}
+		}
 	}
 	if !options.Yes {
 		if confirm == nil {
-			return UnlinkResult{}, input(project.ErrReplacementRequired)
+			return UnlinkResult{}, input(errors.New("unlinking requires --yes when input is noninteractive"))
 		}
 		accepted, err := confirm(ctx, plan)
 		if err != nil {
@@ -35,8 +51,12 @@ func (a *App) Unlink(ctx context.Context, options UnlinkOptions, confirm Confirm
 	if err := ctx.Err(); err != nil {
 		return UnlinkResult{}, err
 	}
-	if err := project.RemoveBinding(p); err != nil {
+	if err := project.RemoveBinding(p, key); err != nil {
 		return UnlinkResult{}, input(err)
 	}
-	return UnlinkResult{Path: p.ConfigPath}, nil
+	result := UnlinkResult{Path: p.ConfigPath, All: plan.All}
+	for _, target := range plan.Targets {
+		result.Targets = append(result.Targets, target.Name)
+	}
+	return result, nil
 }

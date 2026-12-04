@@ -46,7 +46,7 @@ func Discover(paths Paths, allowMissing bool) (Project, error) {
 	for directory := cwd; ; directory = filepath.Dir(directory) {
 		path := filepath.Join(directory, "coolship.toml")
 		if _, err := os.Lstat(path); err == nil {
-			return load(path, gitRoot, cwd, false)
+			return load(path, gitRoot, cwd, allowMissing)
 		} else if !errors.Is(err, os.ErrNotExist) {
 			return Project{}, fmt.Errorf("inspect project configuration: %w", err)
 		}
@@ -112,6 +112,9 @@ func load(path, gitRoot, cwd string, allowMissing bool) (Project, error) {
 	}
 	value.Exists = true
 	value.Fingerprint = fingerprint(data)
+	if !allowMissing && !value.Config.Named() && !value.Config.Project.IsSet() {
+		return Project{}, &notLinkedError{path: actual}
+	}
 	return value, nil
 }
 
