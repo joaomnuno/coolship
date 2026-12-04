@@ -33,7 +33,7 @@ references, never as the values they resolve to.`,
 		RunE:        func(command *cobra.Command, _ []string) error { return command.Help() },
 		Annotations: map[string]string{menuAnnotation: menuSubcommandsOnly},
 	}
-	group.PersistentFlags().StringVar(&env.File, "file", ".env", "Dotenv file, relative to the application root")
+	group.PersistentFlags().StringVar(&env.File, "file", ".env", "Dotenv file, relative to the application root; - uses stdin or stdout")
 	group.PersistentFlags().BoolVar(&env.Preview, "preview", false, "Act on the preview-deployment scope instead of the regular one")
 
 	var reveal, exitCode bool
@@ -44,6 +44,9 @@ references, never as the values they resolve to.`,
 		Args:        noArgs,
 		RunE: func(command *cobra.Command, _ []string) error {
 			env.Options = options.Options
+			if env.File == "-" {
+				env.Input = streams.In
+			}
 			result, err := app.EnvDiff(command.Context(), env)
 			if err != nil {
 				return err
@@ -66,10 +69,14 @@ references, never as the values they resolve to.`,
 		Short:       "Write the remote variables into the local file",
 		Long: `Write the remote variables into the local file, creating it with private
 permissions. Keys that exist only locally are kept, comments and ordering are
-preserved, and values Coolify withholds are noted rather than invented.`,
+preserved, and values Coolify withholds are noted rather than invented.
+Use --file - to write dotenv to stdout. The output may contain secrets.`,
 		Args: noArgs,
 		RunE: func(command *cobra.Command, _ []string) error {
 			env.Options = options.Options
+			if env.File == "-" && options.format == "json" {
+				return inputError(errors.New("env pull --file - writes dotenv; use --format human or select a file for JSON output"))
+			}
 			result, err := app.EnvPull(command.Context(), env)
 			if err != nil {
 				return err
@@ -86,16 +93,20 @@ preserved, and values Coolify withholds are noted rather than invented.`,
 		Long: `Create and update remote variables from the local file. Keys that exist only
 remotely are left in place unless --prune is given. A key whose remote value is
 withheld is overwritten only with --force. Changes take effect on the next
-deployment.`,
+deployment. Use --file - to read dotenv from stdin, with --yes and without
+--prune.`,
 		Args: noArgs,
 		RunE: func(command *cobra.Command, _ []string) error {
 			env.Options = options.Options
+			if env.File == "-" {
+				env.Input = streams.In
+			}
 			push.EnvOptions = env
 			prompter := ui.NewPrompter(streams)
 			steps := ui.NewSteps(streams, options.format, []string{"Compare variables", "Write variables"})
 			var result service.EnvPushResult
 			var err error
-			if steps.Live() {
+			if push.File != "-" && steps.Live() {
 				result, err = pushWithSteps(command.Context(), app, push, prompter, steps)
 			} else {
 				result, err = app.EnvPush(command.Context(), push, prompter.ConfirmPush)

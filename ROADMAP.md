@@ -60,7 +60,8 @@ This milestone shipped in v0.4.0 on 2026-09-16.
 - [x] Add `--no-input` and share the CLI’s confirmation rules. [#119](https://github.com/joaomnuno/coolship/issues/119)
 - [x] Honor explicit deployment log visibility in every output mode and suppress optional progress with `--quiet`. [#120](https://github.com/joaomnuno/coolship/issues/120)
 - [x] Add the JSON alias and preserve error details and partial results. [#121](https://github.com/joaomnuno/coolship/issues/121)
-- [ ] Apply the shared file input rules across commands, then run the release matrix and publish the beta migration guide. [#111](https://github.com/joaomnuno/coolship/issues/111)
+- [x] Support dotenv stdin and stdout without temporary secret files. [#122](https://github.com/joaomnuno/coolship/issues/122)
+- [ ] Apply the shared dry-run and context rules, then run the release matrix and publish the beta migration guide. [#111](https://github.com/joaomnuno/coolship/issues/111)
 
 ## Milestone 4: secure credentials and stack services (v0.5)
 

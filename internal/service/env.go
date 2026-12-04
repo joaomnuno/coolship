@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -19,6 +20,7 @@ type EnvOptions struct {
 	Options
 	File    string
 	Preview bool
+	Input   io.Reader // injected dotenv stream when File is "-"
 }
 
 type EnvPushOptions struct {
@@ -55,6 +57,7 @@ func (r EnvDiffResult) Clean() bool {
 }
 
 type EnvPullResult struct {
+	Dotenv   []byte     `json:"-"` // populated only for explicit stdout export
 	Target   TargetInfo `json:"target"`
 	Scope    string     `json:"scope"`
 	File     string     `json:"file"`
@@ -103,21 +106,17 @@ type envState struct {
 	scope   string
 }
 
-func (a *App) envState(ctx context.Context, options EnvOptions) (envState, error) {
+func (a *App) envState(ctx context.Context, options EnvOptions, export bool) (envState, error) {
 	s, err := a.prepare(ctx, options.Options)
 	if err != nil {
 		return envState{}, err
 	}
-	path := options.File
-	if path == "" {
-		path = ".env"
-	}
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(s.project.Target.AppRoot, path)
-	}
-	file, err := envfile.Read(path)
+	file, path, err := readEnvInput(options, s.project.Target.AppRoot, export)
 	if err != nil {
 		return envState{}, input(err)
+	}
+	if err := ctx.Err(); err != nil {
+		return envState{}, err
 	}
 	variables, err := s.backend.ListEnvironmentVariables(ctx, s.project.Application.UUID)
 	if err != nil {
@@ -136,11 +135,42 @@ func (a *App) envState(ctx context.Context, options EnvOptions) (envState, error
 	return envState{session: s, file: file, path: path, remote: remote, scope: scopeName(options.Preview)}, nil
 }
 
+func readEnvInput(options EnvOptions, appRoot string, export bool) (*envfile.File, string, error) {
+	path := options.File
+	if path == "-" {
+		if export {
+			file, err := envfile.Parse(nil)
+			return file, path, err
+		}
+		if options.Input == nil {
+			return nil, path, errors.New("--file - requires dotenv input on stdin")
+		}
+		data, err := io.ReadAll(options.Input)
+		if err != nil {
+			return nil, path, fmt.Errorf("read dotenv from stdin: %w", err)
+		}
+		file, err := envfile.Parse(data)
+		if err != nil {
+			return nil, path, fmt.Errorf("stdin: %w", err)
+		}
+		file.Exists = true
+		return file, path, nil
+	}
+	if path == "" {
+		path = ".env"
+	}
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(appRoot, path)
+	}
+	file, err := envfile.Read(path)
+	return file, path, err
+}
+
 // EnvDiff compares the local file with one remote scope. Shared references
 // such as {{team.NAME}} compare by their template, never by resolved value, so
 // a push cannot replace a reference with the secret it resolved to.
 func (a *App) EnvDiff(ctx context.Context, options EnvOptions) (EnvDiffResult, error) {
-	state, err := a.envState(ctx, options)
+	state, err := a.envState(ctx, options, false)
 	if err != nil {
 		return EnvDiffResult{}, err
 	}
@@ -185,7 +215,7 @@ func classify(state envState, result *EnvDiffResult) {
 // locally are kept, withheld values are never invented, and comments and
 // ordering in the file survive.
 func (a *App) EnvPull(ctx context.Context, options EnvOptions) (EnvPullResult, error) {
-	state, err := a.envState(ctx, options)
+	state, err := a.envState(ctx, options, true)
 	if err != nil {
 		return EnvPullResult{}, err
 	}
@@ -220,6 +250,10 @@ func (a *App) EnvPull(ctx context.Context, options EnvOptions) (EnvPullResult, e
 	if err := ctx.Err(); err != nil {
 		return result, err
 	}
+	if state.path == "-" {
+		result.Dotenv = state.file.Bytes()
+		return result, nil
+	}
 	if err := state.file.Write(state.path); err != nil {
 		return result, input(err)
 	}
@@ -231,7 +265,15 @@ func (a *App) EnvPull(ctx context.Context, options EnvOptions) (EnvPullResult, e
 // a time by identity. A key whose remote value is withheld is overwritten only
 // with Force, because nothing local can prove it differs.
 func (a *App) EnvPush(ctx context.Context, options EnvPushOptions, confirm ConfirmPush) (EnvPushResult, error) {
-	state, err := a.envState(ctx, options.EnvOptions)
+	if options.File == "-" {
+		if options.Prune {
+			return EnvPushResult{}, input(errors.New("--prune cannot be combined with --file -"))
+		}
+		if !options.Yes {
+			return EnvPushResult{}, input(errors.New("env push --file - requires --yes"))
+		}
+	}
+	state, err := a.envState(ctx, options.EnvOptions, false)
 	if err != nil {
 		return EnvPushResult{}, err
 	}

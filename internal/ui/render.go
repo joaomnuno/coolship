@@ -938,20 +938,31 @@ func (r *Renderer) EnvDiff(result service.EnvDiffResult, reveal bool) error {
 	return err
 }
 
-func maskDiff(result service.EnvDiffResult) service.EnvDiffResult {
-	hide := func(changes []service.EnvChange) []service.EnvChange {
-		out := make([]service.EnvChange, len(changes))
-		for i, change := range changes {
-			out[i] = service.EnvChange{Key: change.Key}
-		}
-		return out
+func maskChanges(changes []service.EnvChange) []service.EnvChange {
+	out := make([]service.EnvChange, len(changes))
+	for i, change := range changes {
+		out[i] = service.EnvChange{Key: change.Key}
 	}
-	result.Added, result.Changed, result.Removed = hide(result.Added), hide(result.Changed), hide(result.Removed)
+	return out
+}
+
+func maskDiff(result service.EnvDiffResult) service.EnvDiffResult {
+	result.Added, result.Changed, result.Removed = maskChanges(result.Added), maskChanges(result.Changed), maskChanges(result.Removed)
 	return result
 }
 
 func (r *Renderer) EnvPull(result service.EnvPullResult) error {
 	if err := r.warnings(result.Warnings); err != nil {
+		return err
+	}
+	if result.File == "-" {
+		if len(result.Dotenv) == 0 {
+			return nil
+		}
+		written, err := r.streams.Out.Write(result.Dotenv)
+		if err == nil && written != len(result.Dotenv) {
+			return io.ErrShortWrite
+		}
 		return err
 	}
 	if r.format == "json" {
@@ -975,6 +986,9 @@ func (r *Renderer) EnvPush(result service.EnvPushResult) error {
 		return err
 	}
 	if r.format == "json" {
+		result.Plan.Create = maskChanges(result.Plan.Create)
+		result.Plan.Update = maskChanges(result.Plan.Update)
+		result.Plan.Delete = maskChanges(result.Plan.Delete)
 		return writeJSON(r.streams.Out, result)
 	}
 	plan := result.Plan

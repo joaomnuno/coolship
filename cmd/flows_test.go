@@ -989,6 +989,60 @@ func TestEnvRoundTripAgainstTheServer(t *testing.T) {
 	}
 }
 
+func TestEnvStdioAgainstTheServer(t *testing.T) {
+	s := &server{variables: []map[string]any{
+		{"uuid": "regular", "key": "MODE", "value": "regular-value", "real_value": "regular-value"},
+		{"uuid": "preview", "key": "MODE", "value": "preview-value", "real_value": "preview-value", "is_preview": true},
+		{"uuid": "withheld", "key": "WITHHELD", "is_preview": true, "is_shown_once": true},
+		{"uuid": "shared", "key": "SHARED", "value": "{{team.X}}", "real_value": "resolved-secret", "is_preview": true, "is_shared": true},
+	}}
+	instance := newServer(t, s)
+	dir := projectDirectory(t)
+	if _, _, err := run(t, instance.URL, dir, "", "link", "--project", "Personal", "--application", "fenix-bot"); err != nil {
+		t.Fatal(err)
+	}
+	out, diagnostic, err := run(t, instance.URL, dir, "", "env", "pull", "--file", "-", "--preview")
+	if err != nil || !strings.Contains(out, "MODE=preview-value\n") || !strings.Contains(out, "SHARED={{team.X}}\n") ||
+		strings.Contains(out, "resolved-secret") || strings.Contains(out, "regular-value") || strings.Contains(out, "Wrote") ||
+		strings.Contains(out, "WITHHELD=") || !strings.Contains(diagnostic, "WITHHELD") {
+		t.Fatalf("pull: stdout=%q stderr=%q err=%v", out, diagnostic, err)
+	}
+	for _, args := range [][]string{{"pull", "--json"}, {"push"}, {"push", "--yes", "--prune"}} {
+		args = append(append([]string{"env"}, args...), "--file", "-")
+		if out, _, err := run(t, instance.URL, dir, "bad key=secret", args...); out != "" || !errors.Is(err, service.ErrInput) || strings.Contains(err.Error(), "secret") {
+			t.Fatalf("invalid %v: out=%q err=%v", args, out, err)
+		}
+	}
+	for _, invalid := range []string{"private malformed=value\n", "A='valid' trailing-private-value\n", "A=\"secret-multiline\n"} {
+		_, _, err := run(t, instance.URL, dir, invalid, "env", "diff", "--file", "-")
+		if err == nil || !strings.Contains(err.Error(), "stdin") || strings.Contains(err.Error(), "private") || strings.Contains(err.Error(), "secret") {
+			t.Fatalf("unsafe or missing parse diagnostic: %v", err)
+		}
+	}
+	const multiline = "MULTI=\"line one\nline two\"\n"
+	out, _, err = run(t, instance.URL, dir, multiline, "env", "push", "--file", "-", "--yes", "--preview", "--json")
+	if err != nil || !json.Valid([]byte(out)) || !strings.Contains(out, "MULTI") || strings.Contains(out, "line two") {
+		t.Fatalf("stdin push: out=%q err=%v", out, err)
+	}
+	out, _, err = run(t, instance.URL, dir, "", "env", "diff", "--file", "-", "--preview", "--json")
+	if err != nil || !strings.Contains(out, `"file":"-"`) || !strings.Contains(out, `"key":"MULTI"`) || strings.Contains(out, "line two") {
+		t.Fatalf("empty stdin diff: out=%q err=%v", out, err)
+	}
+	out, _, err = run(t, instance.URL, dir, "", "env", "pull", "--file", "-", "--preview")
+	if err != nil || !strings.Contains(out, `MULTI="line one\nline two"`) {
+		t.Fatalf("multiline round trip: out=%q err=%v", out, err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if entry.Name() != ".git" && entry.Name() != "coolship.toml" {
+			t.Errorf("unexpected local file after env stdio: %s", entry.Name())
+		}
+	}
+}
+
 func TestPreviewDeploymentAgainstTheServer(t *testing.T) {
 	s := &server{deployment: []string{"finished"}}
 	instance := newServer(t, s)
