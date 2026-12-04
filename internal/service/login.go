@@ -65,8 +65,12 @@ func suggestContextName(address string, saved []SavedContext, reuse bool) string
 // unreadable file lists nothing; saving reports its problem, if any.
 func (a *App) SavedContexts(configPath string) []SavedContext {
 	report := a.deps.InspectCredentials(auth.Options{ConfigPath: configPath})
-	contexts := make([]SavedContext, 0, len(report.Instances))
-	for _, instance := range report.Instances {
+	instances := report.Instances
+	if report.Err != nil {
+		_, instances, _ = auth.ReadContexts(configPath)
+	}
+	contexts := make([]SavedContext, 0, len(instances))
+	for _, instance := range instances {
 		contexts = append(contexts, SavedContext{Name: instance.Name, URL: instance.URL, Default: instance.Default})
 	}
 	return contexts
@@ -228,7 +232,7 @@ func (a *App) Logout(ctx context.Context, options LogoutOptions) (LogoutResult, 
 	result := LogoutResult{Name: options.Name, Path: path}
 	remaining := a.deps.InspectCredentials(auth.Options{ConfigPath: path})
 	if wasDefault && len(remaining.Instances) > 0 {
-		result.Warnings = append(result.Warnings, "The removed context was the default; run coolship login --default or pass --context until you choose another.")
+		result.Warnings = append(result.Warnings, "The removed context was the default. Run coolship context use NAME or pass --context NAME.")
 	}
 	result.Warnings = append(result.Warnings, "The token is still valid on the server until you revoke it in Coolify.")
 	return result, nil

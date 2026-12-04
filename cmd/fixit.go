@@ -73,7 +73,7 @@ var mutatingCommands = []string{"deploy", "preview", "cancel", "start", "stop", 
 
 // noFixCommands never get an offer: login and logout are the fixes
 // themselves, and the rest only inspect or change local files.
-var noFixCommands = []string{"login", "logout", "unlink", "config", "alias"}
+var noFixCommands = []string{"login", "logout", "unlink", "config", "context", "alias"}
 
 type fixer struct {
 	app     Application

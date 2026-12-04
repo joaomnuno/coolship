@@ -219,6 +219,10 @@ func writeDocument(path string, document map[string]any) error {
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("inspect Coolify CLI configuration: %w", err)
 	}
+	return writeDocumentMode(path, document, mode)
+}
+
+func writeDocumentMode(path string, document map[string]any, mode os.FileMode) error {
 	data, err := json.MarshalIndent(document, "", "  ")
 	if err != nil {
 		return fmt.Errorf("encode Coolify CLI configuration: %w", err)

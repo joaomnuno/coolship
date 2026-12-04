@@ -102,15 +102,20 @@ func run() int {
 	})
 	info, ok := debug.ReadBuildInfo()
 	resolved := resolveVersion(version, info, ok)
-	// The release check runs beside the command and is abandoned, not
-	// waited for, when the command finishes first.
-	notifier := updateNotifier(prefs, resolved, os.Getenv, errTerminal, args)
-	if notifier != nil {
-		notifier.Start(ctx)
+	// The eligible command starts the check in the background. Follow-ups
+	// use the same callback and share the one check.
+	var notifier *update.Notifier
+	startUpdate := func() {
+		if notifier == nil {
+			notifier = updateNotifier(prefs, resolved, os.Getenv, errTerminal)
+			if notifier != nil {
+				notifier.Start(ctx)
+			}
+		}
 	}
 	// A failure Coolship can set right is offered a fix in there, once.
 	err := cmd.Execute(ctx, app, streams, resolved, args, cmd.WithOpener(ui.OpenBrowser), cmd.WithEnvironment(os.Getenv),
-		cmd.WithPreferences(prefs))
+		cmd.WithPreferences(prefs), cmd.WithUpdateCheck(startUpdate))
 	// Repeated request lines still held back are summarized before anything
 	// else reaches stderr.
 	streams.Trace.Flush()
@@ -132,17 +137,10 @@ func run() int {
 	return ui.ExitCode(err)
 }
 
-// updateNotifier returns the release notifier for this run, or nil when the
-// run must not check: see update.Enabled, plus shell completion, whose stderr
-// is not read by a person. The cache sits next to the preferences file.
-func updateNotifier(prefs preferences.Report, version string, env func(string) string, stderrTerminal bool, args []string) *update.Notifier {
-	if boolFlag(args, "--quiet") || boolFlag(args, "--dry-run") {
-		return nil
-	}
-	if len(args) > 0 && (args[0] == "completion" || strings.HasPrefix(args[0], "__complete")) {
-		return nil
-	}
-	if !update.Enabled(update.Conditions{Version: version, StderrTerminal: stderrTerminal, JSON: jsonFormat(args), Env: env,
+// updateNotifier applies release and terminal policy to an eligible command.
+// The cache sits next to the preferences file.
+func updateNotifier(prefs preferences.Report, version string, env func(string) string, stderrTerminal bool) *update.Notifier {
+	if !update.Enabled(update.Conditions{Version: version, StderrTerminal: stderrTerminal, Env: env,
 		Preference: prefs.Preferences.UpdateCheck}) {
 		return nil
 	}

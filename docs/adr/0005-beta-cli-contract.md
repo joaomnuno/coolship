@@ -28,6 +28,7 @@ An ordinary result uses human text or one JSON document. Progress and diagnostic
 | `dev` | One bound application, with the local child running in its configured root | Invocation starts the child. | — | Child stdin, stdout, stderr, and exit status |
 | `config`, `config show` | Local preferences and binding or credential provenance if available | Form save is explicit. | — | Ordinary result |
 | `config get`, `config set` | Local preference key | `set` explicitly requests a write. | — | Value or ordinary write result |
+| `context list`, `context current`, `context use NAME` | Inspect saved and effective context metadata or update the saved default locally. | `use` takes an exact saved name. | — | Human or JSON without tokens. |
 | `login`, `logout` | Named context in the local credential store. Login verifies with Coolify. | Existing login replacement remains explicit. Logout explicitly names the context. | — | Ordinary result. `login --token-stdin` reads the token or the form reads it unechoed. |
 | `context list`, `context current`, `context use` | Saved and effective context metadata | `use NAME` explicitly selects the saved default. | — | Ordinary result |
 | `doctor` | Local project and credentials, plus read-only server checks | — | — | Ordinary result with check details |
