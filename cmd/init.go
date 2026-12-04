@@ -6,13 +6,15 @@ import (
 	"time"
 
 	"github.com/joaomnuno/coolship/internal/config"
+	"github.com/joaomnuno/coolship/internal/preferences"
 	"github.com/joaomnuno/coolship/internal/service"
 	"github.com/joaomnuno/coolship/internal/ui"
 	"github.com/spf13/cobra"
 )
 
-func newInitCommand(app Application, options *commandOptions, streams ui.Streams) *cobra.Command {
+func newInitCommand(app Application, options *commandOptions, streams ui.Streams, prefs preferences.Preferences) *cobra.Command {
 	var create service.InitOptions
+	var logs logFlags
 	var composeDomains []string
 	command := &cobra.Command{
 		Use:         "init",
@@ -79,6 +81,13 @@ directory as its root, which becomes the application's base directory.`,
 			if create.Timeout <= 0 {
 				return inputError(errors.New("--timeout must be greater than zero"))
 			}
+			if !create.Deploy && (logs.logs || logs.noLogs) {
+				return inputError(errors.New("--logs and --no-logs require --deploy with init"))
+			}
+			showLogs, err := buildLogs(logs, prefs.BuildLogs, options, streams)
+			if err != nil {
+				return err
+			}
 			create.Options = options.Options
 			create.ComposeDomains = nil
 			for _, value := range composeDomains {
@@ -98,7 +107,7 @@ directory as its root, which becomes the application's base directory.`,
 			// the closing question. A deployment's progress is not part of
 			// it, so its events keep the streams without the bar.
 			plain := streams
-			events := ui.NewRenderer(plain, options.format).DeploymentEvent
+			checklist := ui.NewChecklist(plain, options.format, showLogs)
 			streams := streams
 			streams.Block = ui.NewBlock(streams, options.format)
 			prompter := ui.NewPrompter(streams)
@@ -112,12 +121,21 @@ directory as its root, which becomes the application's base directory.`,
 				return prompter.ConfirmInit(ctx, plan)
 			}
 			var result service.InitResult
-			var err error
 			if steps.Live() {
-				result, err = initWithSteps(command.Context(), app, create, prompter.Select, confirm, steps, events)
+				result, err = initWithSteps(command.Context(), app, create, prompter.Select, confirm, steps, checklist.Event)
 			} else {
 				// Piped, JSON, and verbose runs keep their lines.
-				result, err = app.Init(command.Context(), create, prompter.Select, confirm, events)
+				result, err = app.Init(command.Context(), create, prompter.Select, confirm, checklist.Event)
+			}
+			outcome := ui.OutcomeSucceeded
+			if err != nil {
+				outcome = ui.OutcomeStopped
+				if result.Deployment != nil {
+					outcome = deploymentOutcome(result.Deployment.Status)
+				}
+			}
+			if closeErr := checklist.Close(outcome); closeErr != nil && err == nil {
+				return closeErr
 			}
 			if err != nil && result.Target.ApplicationUUID != "" {
 				// Created and linked; only the deployment failed, so a fix
@@ -125,6 +143,11 @@ directory as its root, which becomes the application's base directory.`,
 				deploy := append([]string{"deploy"}, globalArgs(command.Root())...)
 				if flag := command.Flags().Lookup("timeout"); flag != nil && flag.Changed {
 					deploy = append(deploy, "--timeout="+flag.Value.String())
+				}
+				if logs.logs {
+					deploy = append(deploy, "--logs")
+				} else if logs.noLogs {
+					deploy = append(deploy, "--no-logs")
 				}
 				return followUp(err, deploy)
 			}
@@ -176,6 +199,7 @@ directory as its root, which becomes the application's base directory.`,
 	command.Flags().StringVar(&create.CreateDeployKey, "create-deploy-key", "", "Create a key with this name, print its public half, and stop (implies --source deploy-key)")
 	approvalFlag(command, &create.Yes)
 	command.Flags().BoolVar(&create.Deploy, "deploy", false, "Deploy after creating and wait for it")
+	logs.register(command.Flags())
 	command.Flags().DurationVar(&create.Timeout, "timeout", 10*time.Minute, "Maximum time to wait for the deployment with --deploy")
 	return command
 }

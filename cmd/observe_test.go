@@ -63,13 +63,21 @@ func TestStageEventsPrintPlainlyOffATerminal(t *testing.T) {
 		"Stage container: started\n" +
 		"Deployment d-1: finished\n"
 	for _, args := range [][]string{{"deploy"}, {"deploy", "--logs"}, {"deploy", "--no-logs"}, {"start"}, {"restart", "--yes"}, {"preview", "--pr", "7"}} {
+		wantRun := want
+		if len(args) > 1 && args[1] == "--no-logs" {
+			for _, event := range events {
+				if event.Logs != "" {
+					wantRun = strings.Replace(wantRun, event.Logs, "", 1)
+				}
+			}
+		}
 		out, diagnostic, err := execute(t, app, args...)
-		if err != nil || diagnostic != want || out != "Deployment: d-1\nApplication: web (app-1)\nStatus: finished\nhttps://web.example.com\n" {
+		if err != nil || diagnostic != wantRun || out != "Deployment: d-1\nApplication: web (app-1)\nStatus: finished\nhttps://web.example.com\n" {
 			t.Fatalf("%v: out=%q stderr=%q err=%v", args, out, diagnostic, err)
 		}
 		// --format json keeps the same stderr and prints the result on stdout.
 		out, diagnostic, err = execute(t, app, append(args, "--format", "json")...)
-		if err != nil || diagnostic != want || !strings.Contains(out, `"deployment_uuid":"d-1"`) || strings.Contains(out, "Stage") {
+		if err != nil || diagnostic != wantRun || !strings.Contains(out, `"deployment_uuid":"d-1"`) || strings.Contains(out, "Stage") {
 			t.Fatalf("%v json: out=%q stderr=%q err=%v", args, out, diagnostic, err)
 		}
 	}
@@ -80,6 +88,71 @@ func TestStageEventsPrintPlainlyOffATerminal(t *testing.T) {
 	root.SetArgs([]string{"deploy"})
 	if err := root.ExecuteContext(context.Background()); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestQuietAndExplicitLogControls(t *testing.T) {
+	for _, tc := range []struct {
+		name, status string
+		args         []string
+		wantBuild    bool
+		wantProgress bool
+	}{
+		{"quiet JSON", "finished", []string{"--quiet", "--verbose", "--format=json"}, false, false},
+		{"explicit logs in quiet JSON", "finished", []string{"--quiet", "--logs", "--format=json"}, true, false},
+		{"failure excerpt in quiet", "failed", []string{"--quiet", "--no-logs"}, true, false},
+		{"observation stopped", "in_progress", []string{"--no-logs"}, false, true},
+		{"unobserved deployment", "queued", []string{"--no-wait", "--logs"}, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app := fakeApplication{deploy: func(_ context.Context, opts service.DeployOptions, emit service.Emitter) (service.DeployResult, error) {
+				if err := emit(service.Event{Type: "warning", Message: "material warning"}); err != nil {
+					return service.DeployResult{}, err
+				}
+				if !opts.NoWait {
+					for _, e := range []service.Event{
+						{Type: "stage", Stage: "build", Status: service.StageStarted},
+						{Type: "build", Logs: "early output\n" + strings.Repeat("x", 10000) + "\nlatest output\n"},
+					} {
+						if err := emit(e); err != nil {
+							return service.DeployResult{}, err
+						}
+					}
+				}
+				result := service.DeployResult{DeploymentUUID: "d-1", Status: tc.status}
+				if tc.status == "failed" || tc.status == "in_progress" {
+					return result, errors.New("deployment observation ended")
+				}
+				return result, nil
+			}}
+			out, diagnostic, err := execute(t, app, append([]string{"deploy"}, tc.args...)...)
+			if (tc.status == "failed" || tc.status == "in_progress") != (err != nil) ||
+				!strings.Contains(diagnostic, "material warning") ||
+				strings.Contains(diagnostic, "latest output") != tc.wantBuild ||
+				strings.Contains(diagnostic, "Stage build") != tc.wantProgress || strings.Contains(out, "latest output") {
+				t.Fatalf("out=%q stderr length=%d err=%v", out, len(diagnostic), err)
+			}
+			if tc.status == "failed" && (strings.Contains(diagnostic, "early output") || len(diagnostic) > 8250) {
+				t.Fatalf("failure excerpt was not bounded: %d bytes", len(diagnostic))
+			}
+		})
+	}
+}
+
+func TestInitDeployHonorsNoLogs(t *testing.T) {
+	app := fakeApplication{init: func(_ context.Context, options service.InitOptions, _ service.Selector, _ service.ConfirmInit, emit service.Emitter) (service.InitResult, error) {
+		if !options.Deploy {
+			t.Fatal("init ran without a deployment")
+		}
+		err := emit(service.Event{Type: "build", Logs: "build chunk\n"})
+		return service.InitResult{Deployment: &service.DeployResult{DeploymentUUID: "d-1", Status: "finished"}}, err
+	}}
+	out, diagnostic, err := execute(t, app, "init", "--deploy", "--no-logs", "--format=json")
+	if err != nil || strings.Contains(diagnostic, "build chunk") || !strings.Contains(out, `"deployment_uuid":"d-1"`) {
+		t.Fatalf("out=%q stderr=%q err=%v", out, diagnostic, err)
+	}
+	if _, _, err := execute(t, app, "init", "--logs"); !errors.Is(err, service.ErrInput) {
+		t.Fatalf("log flags require --deploy: %v", err)
 	}
 }
 
@@ -136,7 +209,7 @@ func TestLogFlagsAreExclusiveAndDocumented(t *testing.T) {
 			return service.DeployResult{}, nil
 		},
 	}
-	for _, args := range [][]string{{"deploy"}, {"start"}, {"restart", "--yes"}, {"preview", "--pr", "7"}} {
+	for _, args := range [][]string{{"deploy"}, {"start"}, {"restart", "--yes"}, {"preview", "--pr", "7"}, {"init", "--deploy"}} {
 		_, _, err := execute(t, app, append(args, "--logs", "--no-logs")...)
 		if !errors.Is(err, service.ErrInput) || !strings.Contains(err.Error(), "--logs and --no-logs cannot be combined") {
 			t.Fatalf("%v with both flags: %v", args, err)

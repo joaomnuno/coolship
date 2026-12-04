@@ -40,6 +40,7 @@ func TestUpdateNotifierGates(t *testing.T) {
 	off := false
 	for name, got := range map[string]any{
 		"json":           updateNotifier(prefs, "v0.3.0", none, true, []string{"status", "--format", "json"}),
+		"quiet":          updateNotifier(prefs, "v0.3.0", none, true, []string{"--quiet", "status"}),
 		"not a terminal": updateNotifier(prefs, "v0.3.0", none, false, []string{"status"}),
 		"dev":            updateNotifier(prefs, "dev", none, true, []string{"status"}),
 		"completion":     updateNotifier(prefs, "v0.3.0", none, true, []string{"__complete", "st"}),

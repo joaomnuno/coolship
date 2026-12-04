@@ -192,7 +192,7 @@ func (s *Steps) change(i int, word string, apply func(*stageRow, time.Time)) {
 	}
 	apply(&s.rows[i], s.clock())
 	if s.terminal == nil {
-		if word != "" {
+		if word != "" && s.streams.showProgress() {
 			_, _ = fmt.Fprintf(s.streams.Err, "Step %s: %s\n", s.rows[i].name, word)
 		}
 		return

@@ -8,38 +8,28 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// logFlags are --logs and --no-logs, the per-run switch for build log
-// visibility while a deployment is observed in a terminal.
+// logFlags controls build log visibility independently of terminal rendering.
 type logFlags struct {
 	logs, noLogs bool
 }
 
 func (f *logFlags) register(flags *pflag.FlagSet) {
-	flags.BoolVar(&f.logs, "logs", false, "Stream the build log above the stage checklist (terminal only)")
-	flags.BoolVar(&f.noLogs, "no-logs", false, "Keep the build log collapsed; it prints in full if the deployment fails (terminal only)")
+	flags.BoolVar(&f.logs, "logs", false, "Stream build logs on stderr")
+	flags.BoolVar(&f.noLogs, "no-logs", false, "Hide live build logs and show a bounded excerpt on deployment failure")
 }
 
-// buildLogs decides whether build log lines stream while a deployment is
-// observed in a terminal. Three sources, and the first that speaks wins:
-//
-//  1. the run's --logs or --no-logs flag; both together is an input error;
-//  2. the build_logs key of the preferences file, when the key is set;
-//  3. the verbosity: normal collapses, verbose and debug stream.
-//
-// Off a terminal, and with --format json, the answer is moot: the build log
-// streams as it always did. --no-wait observes nothing, so it is moot too.
-func buildLogs(flags logFlags, preference *bool, verbosity ui.Verbosity) (bool, error) {
+func buildLogs(flags logFlags, preference *bool, options *commandOptions, streams ui.Streams) (bool, error) {
 	switch {
 	case flags.logs && flags.noLogs:
 		return false, inputError(errors.New("--logs and --no-logs cannot be combined"))
 	case flags.logs:
 		return true, nil
-	case flags.noLogs:
+	case flags.noLogs || options.quiet:
 		return false, nil
 	case preference != nil:
 		return *preference, nil
 	}
-	return verbosity != ui.VerbosityNormal, nil
+	return options.format == "json" || !streams.Interactive || !streams.ErrTerminal || options.verbosity != ui.VerbosityNormal, nil
 }
 
 // observeDeployment runs one workflow that queues and observes a deployment

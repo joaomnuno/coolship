@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
@@ -24,8 +25,8 @@ import (
 // build log is collapsed unless log streaming is on, and printed in full
 // when the deployment fails, since no command can fetch a past build log.
 //
-// Off a terminal, or with JSON output, every event goes through
-// Renderer.DeploymentEvent exactly as before, so pipes and CI see no change.
+// Off a terminal or with JSON output, allowed events go through
+// Renderer.DeploymentEvent.
 // Above normal verbosity no live view is drawn, so the plain stage and
 // status lines carry the timings the checklist would have shown instead.
 type Checklist struct {
@@ -37,10 +38,6 @@ type Checklist struct {
 	display display
 	style   palette
 	logs    bool
-	// hold keeps build log chunks back on the plain path: an interactive
-	// run above normal verbosity draws no checklist, yet --no-logs or a
-	// false build_logs still collapse the log until a failure prints it.
-	hold bool
 	// timed appends durations to the plain lines above normal verbosity:
 	// a finished stage's own, and the time since the first event on every
 	// deployment status line.
@@ -81,7 +78,6 @@ func NewChecklist(streams Streams, format string, logs bool) *Checklist {
 	if format != "json" {
 		c.terminal, _ = drawable(streams)
 		above := streams.Trace.Level() != VerbosityNormal
-		c.hold = c.terminal == nil && !logs && streams.Interactive && above
 		c.timed = c.terminal == nil && above
 	}
 	return c
@@ -89,11 +85,11 @@ func NewChecklist(streams Streams, format string, logs bool) *Checklist {
 
 // Event is the Emitter a deployment workflow reports to.
 func (c *Checklist) Event(event service.Event) error {
+	if event.Type == "build" && !c.logs {
+		c.keepBuildTail(event.Logs)
+		return nil
+	}
 	if c.terminal == nil {
-		if c.hold && event.Type == "build" {
-			c.build.WriteString(event.Logs)
-			return nil
-		}
 		if c.timed {
 			return c.renderer.deploymentEvent(event, c.timing(event))
 		}
@@ -117,8 +113,7 @@ func (c *Checklist) Event(event service.Event) error {
 			c.program.Send(stageMsg{stage: event.Stage, status: event.Status, note: event.Message, at: now})
 		}
 	case "build":
-		c.build.WriteString(event.Logs)
-		if c.logs && c.program != nil {
+		if c.program != nil {
 			// One message per chunk: Bubble Tea runs each print as its own
 			// command, concurrently, so lines sent one by one could land out
 			// of order. The renderer scrolls by the lines the body holds.
@@ -135,6 +130,30 @@ func (c *Checklist) Event(event service.Event) error {
 		}
 	}
 	return nil
+}
+
+const buildTailBytes = 8 * 1024
+
+func (c *Checklist) keepBuildTail(chunk string) {
+	if len(chunk)+c.build.Len() <= buildTailBytes {
+		c.build.WriteString(chunk)
+		return
+	}
+	remaining := c.build.String()
+	if len(chunk) >= buildTailBytes {
+		remaining, chunk = "", chunk[len(chunk)-buildTailBytes:]
+	} else {
+		remaining = remaining[len(remaining)+len(chunk)-buildTailBytes:]
+	}
+	if remaining == "" {
+		remaining, chunk = chunk, ""
+	}
+	for len(remaining) > 0 && !utf8.RuneStart(remaining[0]) {
+		remaining = remaining[1:]
+	}
+	c.build.Reset()
+	c.build.WriteString(remaining)
+	c.build.WriteString(chunk)
 }
 
 // timing is the duration a plain line carries above normal verbosity, in
@@ -267,7 +286,7 @@ func eraseView(rows int) string {
 // was drawn.
 func (c *Checklist) Close(outcome Outcome) error {
 	if c.program == nil {
-		if c.hold && outcome == OutcomeFailed && c.build.Len() > 0 {
+		if outcome == OutcomeFailed && c.build.Len() > 0 {
 			return writeLogs(c.streams.Err, c.build.String())
 		}
 		return nil

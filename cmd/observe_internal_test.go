@@ -34,13 +34,13 @@ func TestBuildLogsResolvesFlagThenPreferenceThenVerbosity(t *testing.T) {
 		{"--no-logs beats a true preference", logFlags{noLogs: true}, &yes, ui.VerbosityNormal, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			got, err := buildLogs(test.flags, test.preference, test.verbosity)
+			got, err := buildLogs(test.flags, test.preference, &commandOptions{verbosity: test.verbosity}, ui.Streams{Interactive: true, ErrTerminal: true})
 			if err != nil || got != test.want {
 				t.Fatalf("buildLogs(%+v, %v, %v) = %v, %v; want %v", test.flags, test.preference, test.verbosity, got, err, test.want)
 			}
 		})
 	}
-	if _, err := buildLogs(logFlags{logs: true, noLogs: true}, &yes, ui.VerbosityDebug); !errors.Is(err, service.ErrInput) || err.Error() != "--logs and --no-logs cannot be combined" {
+	if _, err := buildLogs(logFlags{logs: true, noLogs: true}, &yes, &commandOptions{}, ui.Streams{}); !errors.Is(err, service.ErrInput) || err.Error() != "--logs and --no-logs cannot be combined" {
 		t.Fatalf("both flags: %v", err)
 	}
 }

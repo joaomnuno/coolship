@@ -120,7 +120,7 @@ verbosity: collapsed when normal, streamed with --verbose or --debug.`,
 			if start.Timeout <= 0 {
 				return inputError(errors.New("--timeout must be greater than zero"))
 			}
-			showLogs, err := buildLogs(logs, prefs.BuildLogs, options.verbosity)
+			showLogs, err := buildLogs(logs, prefs.BuildLogs, options, streams)
 			if err != nil {
 				return err
 			}
@@ -160,7 +160,7 @@ collapsed when normal, streamed with --verbose or --debug.`,
 			if restart.Timeout <= 0 {
 				return inputError(errors.New("--timeout must be greater than zero"))
 			}
-			showLogs, err := buildLogs(logs, prefs.BuildLogs, options.verbosity)
+			showLogs, err := buildLogs(logs, prefs.BuildLogs, options, streams)
 			if err != nil {
 				return err
 			}

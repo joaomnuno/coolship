@@ -537,6 +537,9 @@ func (r *Renderer) deploymentEvent(event service.Event, suffix string) error {
 	if event.Logs != "" {
 		return writeLogs(r.streams.Err, event.Logs)
 	}
+	if !r.streams.showProgress() {
+		return nil
+	}
 	message := singleLine(event.Message)
 	switch {
 	case event.Type == "stage":

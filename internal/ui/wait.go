@@ -76,7 +76,7 @@ func drawable(streams Streams) (*os.File, bool) {
 // liveViewsAllowed is the part of drawable that does not depend on the
 // terminal: the streams are interactive and the run is at normal verbosity.
 func liveViewsAllowed(streams Streams) bool {
-	return streams.Interactive && streams.Trace.Level() == VerbosityNormal
+	return streams.showProgress() && streams.Interactive && streams.Trace.Level() == VerbosityNormal
 }
 
 // Stop clears the spinner and waits until the terminal is restored. It is

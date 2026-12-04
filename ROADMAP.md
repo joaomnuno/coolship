@@ -58,7 +58,8 @@ This milestone shipped in v0.4.0 on 2026-09-16.
 - [x] Record the proposed beta CLI contract, apply saved color preferences, show unlinked config, and make verified logins idempotent. [#111](https://github.com/joaomnuno/coolship/issues/111)
 - [x] Make `--target` the canonical application selector and match target completion to command arguments. [#118](https://github.com/joaomnuno/coolship/issues/118)
 - [x] Add `--no-input` and share the CLI’s confirmation rules. [#119](https://github.com/joaomnuno/coolship/issues/119)
-- [ ] Apply the shared output and file input rules across commands, then run the release matrix and publish the beta migration guide. [#111](https://github.com/joaomnuno/coolship/issues/111)
+- [x] Honor explicit deployment log visibility in every output mode and suppress optional progress with `--quiet`. [#120](https://github.com/joaomnuno/coolship/issues/120)
+- [ ] Apply the shared JSON and file input rules across commands, then run the release matrix and publish the beta migration guide. [#111](https://github.com/joaomnuno/coolship/issues/111)
 
 ## Milestone 4: secure credentials and stack services (v0.5)
 
