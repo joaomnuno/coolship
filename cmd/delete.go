@@ -9,8 +9,9 @@ import (
 func newDeleteCommand(app Application, options *commandOptions, streams ui.Streams) *cobra.Command {
 	var del service.DeleteOptions
 	command := &cobra.Command{
-		Use:   "delete [target]",
-		Short: "Delete the linked application from Coolify",
+		Use:         "delete",
+		Annotations: map[string]string{targetAnnotation: targetPositional},
+		Short:       "Delete the linked application from Coolify",
 		Long: `Delete the linked application on the Coolify server, the inverse of what init
 created. Coolify stops and removes its containers, then removes the application
 itself with its volumes, its configuration, and its deployment history. Nothing

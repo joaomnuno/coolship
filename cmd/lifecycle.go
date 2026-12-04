@@ -14,8 +14,9 @@ import (
 func newStopCommand(app Application, options *commandOptions, streams ui.Streams) *cobra.Command {
 	var stop service.StopOptions
 	command := &cobra.Command{
-		Use:   "stop [target]",
-		Short: "Stop the linked application's containers",
+		Use:         "stop",
+		Annotations: map[string]string{targetAnnotation: targetPositional},
+		Short:       "Stop the linked application's containers",
 		Long: `Stop the linked application. Coolify stops and removes its containers; the
 application, its configuration, and its deployment history stay, and deploy or
 start brings it back.
@@ -101,8 +102,9 @@ func newStartCommand(app Application, options *commandOptions, streams ui.Stream
 	var start service.StartOptions
 	var logs logFlags
 	command := &cobra.Command{
-		Use:   "start [target]",
-		Short: "Start the linked application by deploying it again",
+		Use:         "start",
+		Annotations: map[string]string{targetAnnotation: targetPositional},
+		Short:       "Start the linked application by deploying it again",
 		Long: `Start the linked application. Coolify brings a stopped application back by
 deploying its configured source and branch again, so this queues a deployment
 and observes it exactly like deploy, build log included. It does not upload
@@ -139,8 +141,9 @@ func newRestartCommand(app Application, options *commandOptions, streams ui.Stre
 	var restart service.StartOptions
 	var logs logFlags
 	command := &cobra.Command{
-		Use:   "restart [target]",
-		Short: "Restart the linked application's containers",
+		Use:         "restart",
+		Annotations: map[string]string{targetAnnotation: targetPositional},
+		Short:       "Restart the linked application's containers",
 		Long: `Restart the linked application. Coolify queues a restart-only deployment and
 this command observes it exactly like deploy. Applications built from a
 Dockerfile or a Docker image are deployed in full; the other build packs reuse

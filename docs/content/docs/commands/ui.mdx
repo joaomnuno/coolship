@@ -44,7 +44,7 @@ While a filter is being typed, `j`, `k`, `q`, and `r` are part of the filter.
 
 ## Running a verb
 
-Enter closes the menu and restores the terminal first. The verb then runs in the same process with the global flags `ui` was given, such as `--context`, `-e`, `--target`, `--verbose`, or `--format json`, so its output is what the command prints on its own.
+Enter closes the menu and restores the terminal first. The verb then runs in the same process with the global flags `ui` was given, such as `--context`, `-e`, `--target`, `--verbose`, or `--format json`, so its output is what the command prints on its own. The menu forwards `--target` only to verbs that accept it.
 
 A verb that cannot run without a value ends in `…` and asks for it before running:
 

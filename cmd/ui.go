@@ -57,8 +57,9 @@ func newUICommand(app Application, options *commandOptions, streams ui.Streams, 
 		run = ui.RunMenu
 	}
 	return &cobra.Command{
-		Use:   "ui",
-		Short: "(experimental) Open a menu of this directory's application and verbs",
+		Use:         "ui",
+		Annotations: map[string]string{targetAnnotation: targetFlag},
+		Short:       "(experimental) Open a menu of this directory's application and verbs",
 		Long: `Open a full-screen menu: the linked application, its status, and its last
 deployment at the top, read again every few seconds, and below them the verbs
 in the same groups and order as the help.
@@ -84,8 +85,15 @@ is experimental: its keys and layout may change, and it may be removed.`,
 			if err != nil || args == nil {
 				return err
 			}
-			root.SetArgs(withGlobalFlags(args, changedGlobalFlags(command)))
-			return root.ExecuteContext(command.Context())
+			selected, _, err := root.Find(args)
+			if err != nil {
+				return err
+			}
+			flags := changedGlobalFlags(command)
+			if targetMode(selected) == "" {
+				flags = withoutTargetFlag(flags)
+			}
+			return options.run(command.Context(), withGlobalFlags(args, flags))
 		},
 	}
 }

@@ -15,8 +15,9 @@ func newInitCommand(app Application, options *commandOptions, streams ui.Streams
 	var create service.InitOptions
 	var composeDomains []string
 	command := &cobra.Command{
-		Use:   "init",
-		Short: "Create a Coolify application for this repository, then link it",
+		Use:         "init",
+		Annotations: map[string]string{targetAnnotation: targetFlag},
+		Short:       "Create a Coolify application for this repository, then link it",
 		Long: `Create a Coolify application from this repository's Git remote and write
 coolship.toml for it, exactly as link would.
 

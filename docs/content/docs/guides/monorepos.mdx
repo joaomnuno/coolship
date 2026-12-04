@@ -42,12 +42,12 @@ For an application that is not on Coolify yet, `init --target NAME` creates it w
 Commands pick the target whose root most specifically contains the current directory, so `cd apps/api && coolship deploy` deploys the API. From anywhere, name it instead:
 
 ```bash
-coolship deploy api
-coolship logs web --follow
+coolship deploy -t api
+coolship logs -t web --follow
 coolship status --target api
 ```
 
-`status`, `deploy`, `logs`, `open`, `dev`, and `domain` take the name as a positional argument; every command takes `--target`. Two targets with the same root, or a directory outside every root, require an explicit name rather than a guess, and the error lists the choices.
+Use `-t` or `--target` on application commands. Existing positional target shortcuts still work. Two targets with the same root, or a directory outside every root, require an explicit name rather than a guess, and the error lists the choices.
 
 `coolship config` shows which target a directory selects.
 

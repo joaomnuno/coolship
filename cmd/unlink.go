@@ -9,8 +9,9 @@ import (
 func newUnlinkCommand(app Application, options *commandOptions, streams ui.Streams) *cobra.Command {
 	var unlink service.UnlinkOptions
 	command := &cobra.Command{
-		Use:   "unlink",
-		Short: "Remove a local Coolify binding",
+		Use:         "unlink",
+		Annotations: map[string]string{targetAnnotation: targetFlag},
+		Short:       "Remove a local Coolify binding",
 		Long: `Remove the binding selected by the working directory or --target.
 Use --all to remove every binding. Remote applications are unaffected.
 Confirmation is required unless you pass --yes.`,

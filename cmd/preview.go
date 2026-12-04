@@ -16,8 +16,9 @@ func newPreviewCommand(app Application, options *commandOptions, streams ui.Stre
 	var deploy service.DeployOptions
 	var logs logFlags
 	command := &cobra.Command{
-		Use:   "preview [target]",
-		Short: "Deploy the preview Coolify holds for a pull request",
+		Use:         "preview",
+		Annotations: map[string]string{targetAnnotation: targetPositional},
+		Short:       "Deploy the preview Coolify holds for a pull request",
 		Long: `Deploy the preview deployment Coolify already holds for a pull request, and
 observe it like deploy does.
 

@@ -67,7 +67,7 @@ application = "backend"
 root = "apps/api"
 ```
 
-Target names match `[A-Za-z0-9][A-Za-z0-9_-]*`, and `default` is reserved for the single form. Commands pick the target whose root most specifically contains the current directory; from anywhere, name it instead as a positional argument (`coolship deploy api`) or with `--target api`. Two targets with the same root, or a directory outside every root, require an explicit name rather than a guess. The [Monorepos](/docs/guides/monorepos) guide walks through linking each target.
+Target names match `[A-Za-z0-9][A-Za-z0-9_-]*`, and `default` is reserved for the single form. Commands pick the target whose root most specifically contains the current directory; from anywhere, select it with `--target` or `-t`, for example `coolship deploy -t api`. Positional targets remain available on commands that previously accepted them. Two targets with the same root, or a directory outside every root, require an explicit name rather than a guess. The [Monorepos](/docs/guides/monorepos) guide walks through linking each target.
 
 ## Migration rules
 

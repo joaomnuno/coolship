@@ -8,8 +8,9 @@ import (
 
 func newDoctorCommand(app Application, options *commandOptions, streams ui.Streams) *cobra.Command {
 	return &cobra.Command{
-		Use:   "doctor",
-		Short: "Check configuration, credentials, and server access",
+		Use:         "doctor",
+		Annotations: map[string]string{targetAnnotation: targetFlag},
+		Short:       "Check configuration, credentials, and server access",
 		Long: `Run every step a command performs, reporting each: project configuration,
 Git boundary, binding, credentials, context, server reachability and version,
 and whether the binding resolves to an application.

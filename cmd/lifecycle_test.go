@@ -202,6 +202,12 @@ func TestCancelArgumentsAndPrompt(t *testing.T) {
 	if _, _, err := execute(t, app, "cancel", "d-9", "-y"); err != nil || seen.DeploymentUUID != "d-9" || seen.Target != "" {
 		t.Fatalf("uuid only: seen=%+v err=%v", seen, err)
 	}
+	if _, _, err := execute(t, app, "-t", "web", "cancel", "api", "-y"); err != nil || seen.DeploymentUUID != "api" || seen.Target != "web" {
+		t.Fatalf("target-shaped deployment ID: seen=%+v err=%v", seen, err)
+	}
+	if _, _, err := execute(t, app, "cancel", "-t", "api", "-y"); err != nil || seen.DeploymentUUID != "" || seen.Target != "api" {
+		t.Fatalf("target with implicit deployment: seen=%+v err=%v", seen, err)
+	}
 	if _, _, err := execute(t, app, "cancel", "api", "d-9", "-y"); err != nil || seen.DeploymentUUID != "d-9" || seen.Target != "api" {
 		t.Fatalf("target and uuid: seen=%+v err=%v", seen, err)
 	}

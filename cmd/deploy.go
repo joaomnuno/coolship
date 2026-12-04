@@ -14,8 +14,9 @@ func newDeployCommand(app Application, options *commandOptions, streams ui.Strea
 	var deploy service.DeployOptions
 	var logs logFlags
 	command := &cobra.Command{
-		Use:   "deploy [target]",
-		Short: "Deploy the linked application using its configured Coolify source",
+		Use:         "deploy",
+		Annotations: map[string]string{targetAnnotation: targetPositional},
+		Short:       "Deploy the linked application using its configured Coolify source",
 		Long: `Deploy the linked application using the source and branch already configured
 in Coolify. This command does not upload your worktree or push local commits.
 

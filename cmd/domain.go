@@ -8,8 +8,9 @@ import (
 
 func newDomainCommand(app Application, options *commandOptions, streams ui.Streams) *cobra.Command {
 	group := &cobra.Command{
-		Use:   "domain [target]",
-		Short: "Show or change the linked application's domains",
+		Use:         "domain",
+		Annotations: map[string]string{targetAnnotation: targetPositional},
+		Short:       "Show or change the linked application's domains",
 		Long: `Show the linked application's domains. Coolify generates one from the
 application UUID until you set your own; domain set replaces the list. A
 Docker Compose application has a domain per service and lists one line per
@@ -25,8 +26,9 @@ service.`,
 	}
 	var set service.DomainSetOptions
 	setCommand := &cobra.Command{
-		Use:   "set DOMAIN [DOMAIN...]",
-		Short: "Replace the application's domains",
+		Use:         "set DOMAIN [DOMAIN...]",
+		Annotations: map[string]string{targetAnnotation: targetFlag},
+		Short:       "Replace the application's domains",
 		Long: `Replace the application's domains with the given ones. A bare host such as
 app.example.com means https://app.example.com. A Docker Compose application
 takes SERVICE=URL pairs instead, one per service, such as
