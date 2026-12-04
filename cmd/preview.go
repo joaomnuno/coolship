@@ -46,7 +46,7 @@ without that the verbosity: collapsed when normal, streamed with --verbose or
 			if deploy.PullRequest <= 0 {
 				return inputError(errors.New("--pr is required outside a GitHub Actions pull_request workflow"))
 			}
-			showLogs, err := buildLogs(logs, prefs.BuildLogs, options.verbosity)
+			showLogs, err := buildLogs(logs, prefs.BuildLogs, options, streams)
 			if err != nil {
 				return err
 			}

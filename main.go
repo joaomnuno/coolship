@@ -136,6 +136,9 @@ func run() int {
 // run must not check: see update.Enabled, plus shell completion, whose stderr
 // is not read by a person. The cache sits next to the preferences file.
 func updateNotifier(prefs preferences.Report, version string, env func(string) string, stderrTerminal bool, args []string) *update.Notifier {
+	if boolFlag(args, "--quiet") {
+		return nil
+	}
 	if len(args) > 0 && (args[0] == "completion" || strings.HasPrefix(args[0], "__complete")) {
 		return nil
 	}
@@ -223,23 +226,24 @@ func colorEnabled(terminal bool, setting string, env func(string) string, args [
 	if setting == preferences.ColorNever || env("NO_COLOR") != "" || env("TERM") == "dumb" || env("CI") != "" {
 		return false
 	}
-	optOut := false
+	return !boolFlag(args, "--no-color") && (terminal || setting == preferences.ColorAlways)
+}
+
+func boolFlag(args []string, name string) bool {
+	seen := false
 	for _, arg := range args {
 		if arg == "--" {
 			break
 		}
-		if arg == "--no-color" {
-			optOut = true
-			continue
-		}
-		if value, ok := strings.CutPrefix(arg, "--no-color="); ok {
+		if arg == name {
+			seen = true
+		} else if value, ok := strings.CutPrefix(arg, name+"="); ok {
 			if parsed, err := strconv.ParseBool(value); err == nil {
-				optOut = parsed
+				seen = parsed
 			}
-			continue
 		}
 	}
-	return !optOut && (terminal || setting == preferences.ColorAlways)
+	return seen
 }
 
 // isTerminal asks the terminal driver, not the file mode: /dev/null is a

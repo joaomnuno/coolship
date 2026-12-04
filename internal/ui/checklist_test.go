@@ -214,7 +214,7 @@ func TestChecklistPrintsTheBuildLogOnlyForAFailedDeployment(t *testing.T) {
 // TestChecklistHoldsTheBuildLogAboveNormalWhenCollapsed checks the plain
 // path of an interactive verbose run: status lines print as they arrive,
 // build log chunks are held when logs are off, and only a failed deployment
-// prints them. With logs on, or off an interactive run, nothing is held.
+// prints them. With logs on, nothing is held.
 func TestChecklistHoldsTheBuildLogAboveNormalWhenCollapsed(t *testing.T) {
 	const log = "Building docker image started.\n"
 	for _, test := range []struct {
@@ -228,7 +228,7 @@ func TestChecklistHoldsTheBuildLogAboveNormalWhenCollapsed(t *testing.T) {
 		{"collapsed when stopped", true, false, OutcomeStopped, false},
 		{"printed on failure", true, false, OutcomeFailed, true},
 		{"streamed with logs on", true, true, OutcomeSucceeded, true},
-		{"streamed when not interactive", false, false, OutcomeSucceeded, true},
+		{"collapsed when not interactive", false, false, OutcomeSucceeded, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var diagnostic bytes.Buffer

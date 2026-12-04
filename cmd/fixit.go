@@ -131,7 +131,8 @@ func (f *fixer) offer(ctx context.Context, failure error) error {
 func (f *fixer) eligible() bool {
 	format := f.root.PersistentFlags().Lookup("format")
 	noInput, _ := f.root.PersistentFlags().GetBool("no-input")
-	if noInput {
+	quiet, _ := f.root.PersistentFlags().GetBool("quiet")
+	if noInput || quiet {
 		return false
 	}
 	if format == nil || format.Value.String() != "human" || !f.streams.Interactive || !f.config.preferences.Preferences.HintsEnabled() {

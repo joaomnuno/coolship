@@ -45,6 +45,8 @@ Context: home
 
 A warning, such as a Compose application without a domain, is printed once, above the plan, where it can still change the answer. The bar is a plain character with `NO_COLOR` or `--no-color`, and on a narrow terminal long values wrap inside it.
 
+With `--deploy`, pass `--logs` or `--no-logs` to control live build logs on stderr. The [deployment log rules](/docs/commands/deploy) apply.
+
 ## Build packs
 
 The application root decides the build pack, in the order Coolify's own form checks: a compose file (`docker-compose.yaml`, `docker-compose.yml`, `compose.yaml`, or `compose.yml`) makes a Compose application, a `Dockerfile` builds itself, an `index.html` with no `package.json` is served as it is, and anything else goes to Railpack, Coolify's default. `--build-pack` overrides the detection; naming `--dockerfile` or `--compose-file` (or `--compose-domain`) without `--build-pack` picks that pack too, so naming the file is enough.

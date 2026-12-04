@@ -24,19 +24,17 @@ By default, wait for the submitted deployment to finish. Interrupting
 observation stops local waiting; the remote deployment continues. Use
 --no-wait to return the queued deployment UUID immediately.
 
-In a terminal, the deployment is shown as a checklist of its stages (build,
-rolling update, container, cleanup) with the build log collapsed; the log is
-printed in full when the deployment fails. --logs streams it live instead,
---no-logs keeps it collapsed; without either, the build_logs preference
-decides, and without that the verbosity: collapsed when normal, streamed with
---verbose or --debug. Piped output and --format json print every status line
-and the log as they always did.`,
+In a terminal, deployment stages appear as a checklist. --logs streams the
+build log on stderr. --no-logs hides live build logs and shows up to 8 KiB
+from the end of the log if the server reports failure. Both flags apply to
+terminal, piped, and JSON output. --quiet suppresses optional progress and
+implicit build logging. Explicit --logs still streams the log.`,
 		Args: targetArg(options),
 		RunE: func(command *cobra.Command, _ []string) error {
 			if deploy.Timeout <= 0 {
 				return inputError(errors.New("--timeout must be greater than zero"))
 			}
-			showLogs, err := buildLogs(logs, prefs.BuildLogs, options.verbosity)
+			showLogs, err := buildLogs(logs, prefs.BuildLogs, options, streams)
 			if err != nil {
 				return err
 			}

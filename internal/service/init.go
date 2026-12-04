@@ -230,10 +230,12 @@ func (a *App) Init(ctx context.Context, options InitOptions, selectChoice Select
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	deployment, err := a.deploy(ctx, session{project: outcome.context, backend: backend}, DeployOptions{Options: options.Options, Timeout: timeout}, emit)
+	if err == nil || deployment.DeploymentUUID != "" {
+		result.Deployment = &deployment
+	}
 	if err != nil {
 		return result, fmt.Errorf("application %q was created and linked; its first deployment failed: %w", name, err)
 	}
-	result.Deployment = &deployment
 	return result, nil
 }
 
