@@ -302,7 +302,7 @@ Read the existing Coolify CLI file using its inspected schema:
 
 Mirror the inspected path behavior: Unix/macOS use `~/.config/coolify/config.json`; Windows uses `%APPDATA%\coolify\config.json`, with the CLI's home-based fallback. The inspected Unix path is not generally redirected by `XDG_CONFIG_HOME`; only the CLI's home-lookup failure path uses the XDG fallback. Test this detail rather than assuming generic XDG behavior. Offer `--coolify-config` for an explicit alternate credentials file, separate from project `--config`.
 
-Named context selection is `--context`, then committed `project.context`, then exactly one default instance. Fail on an explicit missing context, duplicate context names, or an absent/ambiguous default. Never switch to another instance after an authentication error. Unknown unrelated JSON fields, including update-check metadata, can be ignored because this adapter is read-only.
+Named context selection is `--context`, then committed `project.context`, then exactly one default instance. Fail on an explicit missing context, duplicate context names, or an absent/ambiguous default. Never switch to another instance after an authentication error. Unknown unrelated JSON fields, including update-check metadata, are ignored while resolving and preserved when auth updates the file.
 
 For independent CI use, propose `COOLSHIP_URL` plus `COOLSHIP_TOKEN` as an explicit credential pair. The pair supplies the entire invocation's instance without needing Coolify CLI installed. If either is set, require both, and reject combining the pair with an explicit `--context` or `--coolify-config`. Report that the invocation pair overrides any committed context, and validate the binding on that instance. Do not mix a token from one source with a URL from another. This is a proposed Coolship extension, not an existing Coolify CLI environment-variable contract.
 
@@ -310,7 +310,7 @@ Resolve credentials once per invocation, retain them only inside authentication/
 
 ### Local state
 
-The MVP can resolve fresh on each command. Add `.coolship/state.json` only when avoiding repeated reads has demonstrated value. (The per-user `state.json` next to `preferences.toml` is unrelated: `internal/update` keeps the time of the last release check there, and the latest release it saw, for the daily update notice the executable prints.) Reserve it for schema-versioned, disposable UUID mappings; ignore `.coolship/` in Git when introducing it.
+The MVP can resolve fresh on each command. Add `.coolship/state.json` only when avoiding repeated reads has demonstrated value. (The per-user `state.json` next to `preferences.toml` is unrelated: `internal/update` keeps the time of the last release check there, and the latest release it saw, for the daily update notice the executable prints. The parsed command gates the check so help, version, shell completion, and context operations skip the transport and update state.) Reserve it for schema-versioned, disposable UUID mappings; ignore `.coolship/` in Git when introducing it.
 
 A cache key must include the normalized instance URL, context identity, effective selectors and pins, selected target key, configuration fingerprint, and resolution schema version. Recheck visibility and parent-child membership using the current token before trusting cached IDs. Token/team changes, environment overrides, missing resources, and changed selectors must never reuse an unverified binding.
 

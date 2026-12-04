@@ -17,18 +17,11 @@ func newDeployCommand(app Application, options *commandOptions, streams ui.Strea
 		Use:         "deploy",
 		Annotations: map[string]string{targetAnnotation: targetPositional},
 		Short:       "Deploy the linked application using its configured Coolify source",
-		Long: `Deploy the linked application using the source and branch already configured
-in Coolify. This command does not upload your worktree or push local commits.
-
-By default, wait for the submitted deployment to finish. Interrupting
-observation stops local waiting; the remote deployment continues. Use
---no-wait to return the queued deployment UUID immediately.
-
-In a terminal, deployment stages appear as a checklist. --logs streams the
-build log on stderr. --no-logs hides live build logs and shows up to 8 KiB
-from the end of the log if the server reports failure. Both flags apply to
-terminal, piped, and JSON output. --quiet suppresses optional progress and
-implicit build logging. Explicit --logs still streams the log.`,
+		Long: `Deploy the source and branch configured in Coolify. The remote deployment continues
+if you interrupt the local wait. Build logs stream on stderr.`,
+		Example: `  coolship deploy --target web --logs
+  coolship deploy --target web --no-wait --no-input --json
+  coolship deploy --target web --quiet --no-logs`,
 		Args: targetArg(options),
 		RunE: func(command *cobra.Command, _ []string) error {
 			if deploy.Timeout <= 0 {

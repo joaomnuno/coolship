@@ -204,7 +204,7 @@ func TestHelpAndVersionAreOffline(t *testing.T) {
 		t.Fatalf("version = %q", out)
 	}
 	out, _, _ = execute(t, nil, "deploy", "--help")
-	if !strings.Contains(out, "does not upload your worktree") || !strings.Contains(out, "remote deployment continues") {
+	if !strings.Contains(out, "source and branch configured in Coolify") || !strings.Contains(out, "remote deployment continues") {
 		t.Fatalf("deploy help omits source or cancellation semantics: %s", out)
 	}
 }
@@ -221,8 +221,8 @@ func TestHelpGroupsCommandsByTask(t *testing.T) {
 		{"Get started", []string{"login", "init", "link"}},
 		{"Ship", []string{"deploy", "preview", "cancel", "deployments"}},
 		{"Run", []string{"start", "stop", "restart", "status", "logs", "open"}},
-		{"Configure", []string{"env", "domain", "config", "dev", "alias"}},
-		{"Maintain", []string{"doctor", "unlink", "logout", "ui", "completion", "help"}},
+		{"Configure", []string{"env", "domain", "config", "context", "dev", "alias"}},
+		{"Maintain", []string{"doctor", "delete", "unlink", "logout", "ui", "completion", "help"}},
 	}
 	// Titles and commands must each appear after the previous one.
 	position := 0
@@ -241,10 +241,10 @@ func TestHelpGroupsCommandsByTask(t *testing.T) {
 			position += index
 		}
 	}
-	// Between "Usage:" and "Flags:", every unindented line is one of the titles.
-	body := out[strings.Index(out, "Usage:"):strings.Index(out, "Flags:")]
+	// After the examples, every unindented line before "Flags:" is a task group.
+	body := out[strings.Index(out, "\nGet started\n"):strings.Index(out, "Flags:")]
 	for _, line := range strings.Split(body, "\n") {
-		if line == "" || line == "Usage:" || strings.HasPrefix(line, " ") {
+		if line == "" || strings.HasPrefix(line, " ") {
 			continue
 		}
 		known := false

@@ -149,9 +149,9 @@ func NewRootCommand(app Application, streams ui.Streams, version string, opts ..
 	root := &cobra.Command{
 		Use:   "coolship",
 		Short: "Project-local deployment workflows for Coolify",
-		Long: `Link this repository to a Coolify application (an existing one with link, or
-a new one with init), then inspect, deploy, stop, start, open, and read the
-logs of that application.`,
+		Example: `  coolship link
+  coolship status --target web --json
+  coolship deploy --target web --no-logs`,
 		Version:       version,
 		SilenceErrors: true,
 		SilenceUsage:  true,
@@ -191,7 +191,7 @@ logs of that application.`,
 				}
 			}
 			dryRun, _ := command.Flags().GetBool("dry-run")
-			if config.checkUpdate != nil && !offline(command) && !contextCommand(command) &&
+			if config.checkUpdate != nil && !offline(command) && !contextCommand(command) && command.Name() != "env" &&
 				!options.quiet && !dryRun && options.format == "human" {
 				config.checkUpdate()
 			}

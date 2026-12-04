@@ -15,6 +15,8 @@ func newUnlinkCommand(app Application, options *commandOptions, streams ui.Strea
 		Long: `Remove the binding selected by the working directory or --target.
 Use --all to remove every binding. Remote applications are unaffected.
 Confirmation is required unless you pass --yes.`,
+		Example: `  coolship unlink --target web --dry-run --json
+  coolship unlink --target web --no-input --yes`,
 		Args: noArgs,
 		RunE: func(command *cobra.Command, _ []string) error {
 			unlink.Options = options.Options

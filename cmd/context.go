@@ -10,6 +10,9 @@ import (
 func newContextCommand(app Application, options *commandOptions, streams ui.Streams, order declaredOrder) *cobra.Command {
 	group := &cobra.Command{
 		Use: "context", Short: "Inspect saved contexts or choose the default",
+		Example: `  coolship context list
+  coolship context current --target web --json
+  coolship context use work`,
 		Args: unknownSubcommand, RunE: func(c *cobra.Command, _ []string) error { return c.Help() },
 		Annotations: map[string]string{menuAnnotation: menuSubcommandsOnly},
 	}

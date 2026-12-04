@@ -17,15 +17,10 @@ func newLogsCommand(app Application, options *commandOptions, streams ui.Streams
 		Use:         "logs",
 		Annotations: map[string]string{targetAnnotation: targetPositional},
 		Short:       "Read runtime logs from the linked application",
-		Long: `Read runtime logs from the linked application.
-Follow polls bounded snapshots; resets or missing overlap may produce gaps or
-duplicates. Warnings report these cases. JSON output uses one event per line
-(NDJSON), both for a single snapshot and when following.
-
-Use --service NAME to select a Docker Compose service on Coolify 4.4.0 or newer.
-Without it, the server reads the first container. Snapshots contain up to 10000
-lines; pull request preview containers cannot be tailed. An application
-without a running container has no logs, which is reported as such.`,
+		Long: `Read runtime logs from the linked application. JSON writes one event per
+line (NDJSON). Use --service to select a Docker Compose service.`,
+		Example: `  coolship logs --target web --lines 50
+  coolship logs --target stack --service web --follow --json`,
 		Args: targetArg(options),
 		RunE: func(command *cobra.Command, _ []string) error {
 			if logs.Lines < 1 || logs.Lines > maxLogLines {

@@ -26,18 +26,10 @@ func newLinkCommand(app Application, options *commandOptions, streams ui.Streams
 		Annotations: map[string]string{targetAnnotation: targetFlag},
 		Short:       "Bind this repository to an existing Coolify application",
 		Long: `Bind this repository to an existing Coolify application and write coolship.toml.
-Select resources interactively, or supply explicit selectors for noninteractive
-execution. Resource names match exactly within their selected parent. The
-file records each resource's UUID beside its name; a UUID that no longer
-exists falls back to the name, with a warning to run link again.
-
-Linking changes only local configuration. Existing changed bindings require
-confirmation, --yes, or --replace. Relinking preserves the root and dev command,
-and --root can explicitly set a different application root.
-
-In a monorepo, --target NAME writes an [apps.NAME] table instead of [project],
-with the current directory as its root. Adding a target keeps the others;
-changing one, or converting between the two forms, requires review.`,
+Relinking preserves the root and dev command. Use --root to change the root.`,
+		Example: `  coolship link
+  coolship link --context work --target web --project Personal --environment production --application web --dry-run --no-input
+  coolship link --target web --project Personal --environment production --application web --no-input --yes`,
 		Args: noArgs,
 		RunE: func(command *cobra.Command, _ []string) error {
 			link.Options = options.Options
