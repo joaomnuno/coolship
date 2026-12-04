@@ -150,7 +150,7 @@ func menuTerminal(streams Streams) (*os.File, *os.File, bool) {
 	inTerminal := isFile && term.IsTerminal(int(in.Fd()))
 	out, isFile := streams.Out.(*os.File)
 	outTerminal := isFile && term.IsTerminal(int(out.Fd()))
-	if !menuOpens(streams.Interactive, inTerminal, outTerminal) {
+	if !menuOpens(streams.CanPrompt(), inTerminal, outTerminal) {
 		return nil, nil, false
 	}
 	return in, out, true

@@ -56,7 +56,7 @@ on the next deployment.`,
 	}
 	setCommand.Flags().StringVar(&set.Redirect, "redirect", "", "Redirect policy: www, non-www, or both")
 	setCommand.Flags().BoolVar(&set.Force, "force", false, "Bypass Coolify's check that a domain is unused on the server")
-	setCommand.Flags().BoolVarP(&set.Yes, "yes", "y", false, "Change without confirmation")
+	approvalFlag(setCommand, &set.Yes)
 	group.AddCommand(setCommand)
 	return group
 }

@@ -57,7 +57,8 @@ This milestone shipped in v0.4.0 on 2026-09-16.
 - [x] Scope unlink to the selected binding and preserve local settings and TOML formatting during relink. [#113](https://github.com/joaomnuno/coolship/issues/113) · [#114](https://github.com/joaomnuno/coolship/issues/114)
 - [x] Record the proposed beta CLI contract, apply saved color preferences, show unlinked config, and make verified logins idempotent. [#111](https://github.com/joaomnuno/coolship/issues/111)
 - [x] Make `--target` the canonical application selector and match target completion to command arguments. [#118](https://github.com/joaomnuno/coolship/issues/118)
-- [ ] Apply the shared input and output rules across commands, then run the release matrix and publish the beta migration guide. [#111](https://github.com/joaomnuno/coolship/issues/111)
+- [x] Add `--no-input` and share the CLI’s confirmation rules. [#119](https://github.com/joaomnuno/coolship/issues/119)
+- [ ] Apply the shared output and file input rules across commands, then run the release matrix and publish the beta migration guide. [#111](https://github.com/joaomnuno/coolship/issues/111)
 
 ## Milestone 4: secure credentials and stack services (v0.5)
 

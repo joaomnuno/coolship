@@ -25,7 +25,7 @@ Confirmation is required unless you pass --yes.`,
 			return ui.NewRenderer(streams, options.format).Unlink(result)
 		},
 	}
-	command.Flags().BoolVarP(&unlink.Yes, "yes", "y", false, "Delete without confirmation")
+	approvalFlag(command, &unlink.Yes)
 	command.Flags().BoolVar(&unlink.All, "all", false, "Remove every binding in the configuration")
 	return command
 }

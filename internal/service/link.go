@@ -18,6 +18,16 @@ func (a *App) Link(ctx context.Context, options LinkOptions, selectChoice Select
 	if err := ctx.Err(); err != nil {
 		return LinkResult{}, err
 	}
+	if options.NoInput {
+		switch {
+		case options.Project == "" && options.ProjectUUID == "":
+			return LinkResult{}, input(fmt.Errorf("select a project with --project or --project-uuid"))
+		case options.Environment == "" && options.EnvironmentUUID == "":
+			return LinkResult{}, input(fmt.Errorf("select an environment with --environment or --environment-uuid"))
+		case options.Application == "" && options.ApplicationUUID == "":
+			return LinkResult{}, input(fmt.Errorf("select an application with --application or --application-uuid"))
+		}
+	}
 	p, err := project.Discover(project.Paths{CWD: options.CWD, ConfigPath: options.ConfigPath}, true)
 	if err != nil {
 		return LinkResult{}, input(err)

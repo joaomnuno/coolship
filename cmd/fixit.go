@@ -130,6 +130,10 @@ func (f *fixer) offer(ctx context.Context, failure error) error {
 // eligible reports whether anyone is there to accept a fix for this command.
 func (f *fixer) eligible() bool {
 	format := f.root.PersistentFlags().Lookup("format")
+	noInput, _ := f.root.PersistentFlags().GetBool("no-input")
+	if noInput {
+		return false
+	}
 	if format == nil || format.Value.String() != "human" || !f.streams.Interactive || !f.config.preferences.Preferences.HintsEnabled() {
 		return false
 	}

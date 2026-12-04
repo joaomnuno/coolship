@@ -662,6 +662,8 @@ Two commands answer with a status and no message, like `git diff --exit-code`: `
 | `2` | Invalid input, configuration, or selection. |
 | `130` | Interrupted. |
 
+Use `--no-input` to suppress selectors, forms, confirmations, and setup offers. Pass explicit selectors and `--yes` where the action requires approval. `link --no-input` requires an explicit project, environment, and application.
+
 ## Server compatibility
 
 **Verified against Coolify 4.7.10 on 2026-12-04.** All 21 steps in `scripts/e2e` passed on the isolated `coolship-example` application. This covers the standard application workflow, including deploy, logs, variables, domains, lifecycle, and unlink. The Compose service-specific verification below was performed on 4.4.0.

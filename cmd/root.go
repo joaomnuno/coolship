@@ -127,6 +127,7 @@ func NewRootCommand(app Application, streams ui.Streams, version string, opts ..
 	// A file that could not be read left the zero value: no preference.
 	prefs := config.preferences.Preferences
 	options := &commandOptions{format: "human", noHints: !prefs.HintsEnabled(), rerunPending: config.rerunPending}
+	streams.InputDisabled = func() bool { return options.noInput }
 	// A follow-up, such as deploy after init, runs in a tree of its own built
 	// from the same dependencies, so it behaves exactly as if typed.
 	options.run = func(ctx context.Context, args []string) error {
@@ -186,6 +187,7 @@ logs of that application.`,
 	root.PersistentFlags().StringVarP(&options.Environment, "environment", "e", "", "Remote environment name for this invocation")
 	root.PersistentFlags().StringVarP(&options.Target, "target", "t", "", "Named target in a monorepo configuration ([apps.<name>])")
 	root.PersistentFlags().StringVar(&options.format, "format", "human", "Output format: human or json (logs uses NDJSON)")
+	root.PersistentFlags().BoolVar(&options.noInput, "no-input", false, "Do not prompt for input")
 	// The executable reads --no-color from the arguments before the command
 	// tree exists, because styling is a stream capability decided with the
 	// streams; the flag is declared here so parsing accepts and documents it.

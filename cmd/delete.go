@@ -43,7 +43,7 @@ this command does; Coolship stays a project-local tool.`,
 			return nil
 		},
 	}
-	command.Flags().BoolVarP(&del.Yes, "yes", "y", false, "Delete without confirmation")
+	approvalFlag(command, &del.Yes)
 	command.Flags().BoolVar(&del.KeepVolumes, "keep-volumes", false, "Leave the application's volumes on the server")
 	command.Flags().BoolVar(&del.Unlink, "unlink", false, "Remove the selected local binding too")
 	return command

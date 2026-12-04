@@ -42,6 +42,7 @@ Every command accepts these. Overrides apply to a single invocation and never re
 | `-e`, `--environment`    | Remote environment name for this invocation.                                      |
 | `-t`, `--target NAME`    | Named target in a monorepo configuration (`[apps.<name>]`).                       |
 | `--format human\|json`   | Output format; `human` is the default, and `logs --format json` prints NDJSON.    |
+| `--no-input`             | Disable prompts and forms. Use `--yes` for actions that require approval. |
 | `--no-color`             | Disable styled output (`NO_COLOR` does the same).                                 |
 | `--verbose`              | Print one line per request on stderr and stream build logs.                       |
 | `--debug`                | Print every request and response on stderr, token masked and secrets redacted.     |
@@ -54,7 +55,7 @@ Use `-t` or `--target` to select an application, for example `coolship deploy -t
 
 ## Conventions
 
-- **Nothing changes without a look first.** Commands that change something — `init`, `link` over a different binding, `unlink`, `env push`, `domain set` — show the plan and ask for confirmation. When stdin is not a terminal, pass `--yes` (`--replace` for `link`) or the command refuses rather than guessing.
+- **Nothing changes without a look first.** Commands that change something — `init`, `link` over a different binding, `unlink`, `env push`, `domain set` — show the plan and ask for confirmation. When stdin is not a terminal, pass `--yes` (`link` also accepts `--replace`) or the command refuses rather than guessing.
 - **Results go to stdout; prompts, progress, and diagnostics go to stderr**, so piping stdout stays useful. `--format json` prints one result object per command (`logs` prints one event per line) and never mixes human progress into stdout.
 - **Values that may be secrets are masked** unless `--show-values` is given, and tokens are never printed.
 - **Exit codes** are `0` success, `1` the operation failed, `2` invalid input, configuration, or selection, and `130` interrupted. See [Output and exit codes](/docs/platform/output).

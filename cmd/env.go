@@ -108,7 +108,7 @@ deployment.`,
 	}
 	pushCommand.Flags().BoolVar(&push.Prune, "prune", false, "Delete remote variables that are not in the local file")
 	pushCommand.Flags().BoolVar(&push.Force, "force", false, "Overwrite remote values Coolify withholds")
-	pushCommand.Flags().BoolVarP(&push.Yes, "yes", "y", false, "Push without confirmation")
+	approvalFlag(pushCommand, &push.Yes)
 
 	group.AddCommand(pull, diff, pushCommand)
 	order[group] = []*cobra.Command{pull, diff, pushCommand}

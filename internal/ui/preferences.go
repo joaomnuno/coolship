@@ -23,7 +23,7 @@ import (
 // Anything less prints the configuration exactly as `config show` does, so a
 // pipe or a script never meets a form.
 func PreferencesEditable(streams Streams, format string) bool {
-	if format != "human" || !streams.Interactive || !streams.OutTerminal {
+	if format != "human" || !streams.CanPrompt() || !streams.OutTerminal {
 		return false
 	}
 	in, ok := streams.In.(*os.File)

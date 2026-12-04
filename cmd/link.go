@@ -32,7 +32,7 @@ file records each resource's UUID beside its name; a UUID that no longer
 exists falls back to the name, with a warning to run link again.
 
 Linking changes only local configuration. Existing changed bindings require
-confirmation or --replace. Relinking preserves the root and dev command,
+confirmation, --yes, or --replace. Relinking preserves the root and dev command,
 and --root can explicitly set a different application root.
 
 In a monorepo, --target NAME writes an [apps.NAME] table instead of [project],
@@ -41,6 +41,7 @@ changing one, or converting between the two forms, requires review.`,
 		Args: noArgs,
 		RunE: func(command *cobra.Command, _ []string) error {
 			link.Options = options.Options
+			link.NoInput = options.noInput
 			if link.Target != "" && link.Target != "default" {
 				if err := config.ValidateTargetName(link.Target); err != nil {
 					return inputError(err)
@@ -76,6 +77,7 @@ changing one, or converting between the two forms, requires review.`,
 	command.Flags().StringVar(&link.ApplicationUUID, "application-uuid", "", "Pin an application UUID within the selected environment")
 	command.Flags().StringVar(&link.Root, "root", "", "Local application root, relative to the project configuration directory (default: . for [project], the current directory for a named target)")
 	command.Flags().BoolVar(&link.Replace, "replace", false, "Authorize replacing a changed binding or converting between configuration forms")
+	approvalFlag(command, &link.Replace)
 	return command
 }
 

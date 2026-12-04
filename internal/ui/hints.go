@@ -15,7 +15,7 @@ import (
 // are dropped.
 func Hint(streams Streams, format, text string) {
 	streams = streams.Normalized()
-	if format != "human" || !streams.Interactive || strings.TrimSpace(text) == "" {
+	if format != "human" || !streams.CanPrompt() || strings.TrimSpace(text) == "" {
 		return
 	}
 	_ = streams.Block.println(streams.Err, streams.errPalette().apply(dim, singleLine(text)))
@@ -109,7 +109,7 @@ func NextSteps(state service.ProjectState, options NextStepOptions) []NextStep {
 // when the command drew one.
 func Hints(streams Streams, format string, steps []NextStep) {
 	streams = streams.Normalized()
-	if format != "human" || !streams.Interactive || len(steps) == 0 {
+	if format != "human" || !streams.CanPrompt() || len(steps) == 0 {
 		return
 	}
 	width := 0

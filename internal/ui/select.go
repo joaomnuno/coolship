@@ -62,6 +62,9 @@ func choiceName(choice service.Choice) string {
 // are terminals and stderr reports a size. Anything less falls back to the
 // numbered list, which reads a line at a time.
 func terminalInput(streams Streams) (*os.File, *os.File, bool) {
+	if !streams.CanPrompt() {
+		return nil, nil, false
+	}
 	in, ok := streams.In.(*os.File)
 	if !ok || !term.IsTerminal(int(in.Fd())) {
 		return nil, nil, false

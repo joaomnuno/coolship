@@ -35,6 +35,7 @@ type LinkOptions struct {
 	ApplicationUUID string
 	Root            string
 	Replace         bool
+	NoInput         bool
 }
 
 // InitOptions creates an application for the current repository and binds it.
