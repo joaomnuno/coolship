@@ -293,8 +293,8 @@ func TestDeploymentOutputEndsWithTheURL(t *testing.T) {
 		if !errors.Is(err, failure) || out != "" || diagnostic != "Deployment page: "+page+"\n" {
 			t.Fatalf("%v failed: out=%q stderr=%q err=%v", args, out, diagnostic, err)
 		}
-		out, diagnostic, err = execute(t, app, append(args, "--format", "json")...)
-		if !errors.Is(err, failure) || !strings.Contains(out, `"status":"failed","url":"`+page+`","url_kind":"deployment"`) || diagnostic != "" {
+		out, diagnostic, err = executeJSONBoundary(t, app, append(args, "--format", "json")...)
+		if !errors.Is(err, failure) || !strings.Contains(out, `"status":"failed","url":"`+page+`","url_kind":"deployment"`) || diagnostic == "" {
 			t.Fatalf("%v failed json: out=%q stderr=%q err=%v", args, out, diagnostic, err)
 		}
 	}

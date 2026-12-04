@@ -25,7 +25,16 @@ The URL is always printed on stdout. When stdin is not a terminal, or with
 			if err != nil {
 				return err
 			}
-			if err := ui.NewRenderer(streams, options.format).Open(result); err != nil {
+			renderer := ui.NewRenderer(streams, options.format)
+			if options.format == "json" {
+				if !printOnly && openBrowser != nil && streams.CanPrompt() {
+					if err := openBrowser(result.URL); err != nil {
+						return ui.PartialResult(fmt.Errorf("open browser: %w", err), result)
+					}
+				}
+				return renderer.Open(result)
+			}
+			if err := renderer.Open(result); err != nil {
 				return err
 			}
 			if printOnly || openBrowser == nil || !streams.CanPrompt() {

@@ -122,10 +122,12 @@ Docs: https://coolify.io/docs/api/permissions
 
 The link goes to Coolify's documentation when the fix is in Coolify's setup, such as API access or token permissions, and to the [error codes](/docs/platform/errors) page otherwise. Any other failure keeps a single `Error:` line with no code, hint, or link. An interrupt prints `Interrupted`, and a declined confirmation prints `Cancelled`.
 
-With `--format json`, the text above still goes to stderr, and stdout also gets one error object on its own line:
+With `--json` or `--format json`, stdout receives one document. On failure it contains an `error` object and, when available, a `result` with the data gathered before the failure. Stderr still carries the human diagnostic.
 
 ```json
-{"error":{"code":"missing_permissions","message":"Coolify POST /deploy: HTTP 403 Forbidden: Missing required permissions: deploy","hint":"The API token lacks …","docs_url":"https://coolify.io/docs/api/permissions"}}
+{"error":{"code":"deployment_timeout","message":"deployment d1: --timeout 1m0s elapsed before the deployment finished","hint":"","docs_url":""},"result":{"deployment_uuid":"d1","status":"in_progress","url":"https://coolify.example.com/deployment/d1"}}
 ```
 
-All four fields are always present. A failure without a catalog entry gets a generic code (`invalid_input`, `unclassified`, `checks_failed`, `interrupted`, or `cancelled`), with an empty `hint` and `docs_url`. The object comes after anything the command already printed, so the events of `logs --format json` are followed by it: read the last line, or the object that has an `error` key. A command whose result already says what failed prints that result and no error object, so stdout stays one JSON value: `doctor`'s checks, with `"failed": true`, and a deployment that failed or timed out after it was queued, with its last status. A command that exits with a child process's status (`dev`, `env diff --exit-code`) prints no object. The exit code is the same in both formats, so a script can still check it first.
+All four error fields are present. A failure without a catalog entry uses `invalid_input`, `unclassified`, `checks_failed`, `interrupted`, or `cancelled`. For deployment failures, `result` carries the known deployment ID, last observed status, and URL. For a failed `doctor` check, it carries the checks. Consumers that previously read either of those failure results at the document root should read `result` when `error` is present.
+
+`logs --json` is NDJSON. If the stream fails or is interrupted, its final event has `type: "error"` and the same `error` fields. `dev` requires human output and passes through the child process's streams and exit status. `env diff --exit-code` prints the ordinary diff result and exits `1` for drift; an operational failure uses the error contract. A failed stdout write cannot be repaired with a second document.

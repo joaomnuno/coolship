@@ -16,6 +16,8 @@ dev = "npm run dev"
 
 The application's **runtime** variables are injected over the inherited environment. Unlike `env pull`, shared references such as `{{team.API_KEY}}` are injected as the values they resolve to. Values Coolify withholds are reported and left to your own environment. The command's exit status becomes Coolship's, and Ctrl-C is forwarded to it.
 
+`dev` uses the child process’s streams. JSON output flags are rejected before Coolship resolves the application.
+
 ## Flags
 
 | Flag        | Purpose                                                              |

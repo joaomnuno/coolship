@@ -153,7 +153,7 @@ func updateNotifier(prefs preferences.Report, version string, env func(string) s
 		URL: update.DefaultURL, Client: &http.Client{}, UserAgent: "coolship/" + version}
 }
 
-// jsonFormat reports whether the arguments ask for --format json, read from
+// jsonFormat reports whether the arguments ask for --json or --format json, read from
 // raw argv as colorEnabled reads --no-color: the last occurrence wins and
 // nothing after "--" counts.
 func jsonFormat(args []string) bool {
@@ -172,7 +172,7 @@ func jsonFormat(args []string) bool {
 			format = value
 		}
 	}
-	return format == "json"
+	return format == "json" || boolFlag(args, "--json")
 }
 
 // debugUnredactedEnv, set to 1, makes debug output show request and response

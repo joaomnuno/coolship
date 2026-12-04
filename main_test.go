@@ -23,6 +23,10 @@ func TestJSONFormatReadsRawArguments(t *testing.T) {
 		{[]string{"status", "--format=json", "--format=human"}, false},
 		{[]string{"status", "--format"}, false},
 		{[]string{"dev", "--", "--format", "json"}, false},
+		{[]string{"--json", "status"}, true},
+		{[]string{"status", "--json", "--json=false"}, false},
+		{[]string{"status", "--format=human", "--json"}, true},
+		{[]string{"dev", "--", "--json"}, false},
 	} {
 		if got := jsonFormat(test.args); got != test.want {
 			t.Errorf("jsonFormat(%q) = %v, want %v", test.args, got, test.want)

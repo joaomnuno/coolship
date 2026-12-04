@@ -22,13 +22,14 @@ Exit status is 1 when any check fails. Warnings do not fail the command.`,
 			if err != nil {
 				return err
 			}
+			if result.Failed && options.format == "json" {
+				return ui.PartialResult(service.ErrChecksFailed, result)
+			}
 			if err := ui.NewRenderer(streams, options.format).Doctor(result); err != nil {
 				return err
 			}
 			if result.Failed {
-				// With --format json the result on stdout already lists the
-				// failed checks; no error object follows it.
-				return ui.ResultWritten(service.ErrChecksFailed)
+				return service.ErrChecksFailed
 			}
 			return nil
 		},

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"testing"
@@ -144,19 +145,37 @@ func TestExitStatusThatIsTheWholeAnswerPrintsNothing(t *testing.T) {
 	}
 }
 
-// A command that already wrote its JSON result, such as doctor with a failed
-// check, keeps stdout one JSON value: the text goes to stderr and no error
-// object follows. The exit code stays the failure's.
-func TestReportErrorAddsNoObjectAfterAWrittenResult(t *testing.T) {
+func TestReportErrorIncludesPartialResult(t *testing.T) {
 	var stdout, stderr bytes.Buffer
-	err := ResultWritten(service.ErrChecksFailed)
+	err := PartialResult(service.ErrChecksFailed, service.DoctorResult{Failed: true})
 	if writeErr := ReportError(Streams{Out: &stdout, Err: &stderr}, "json", err); writeErr != nil {
 		t.Fatal(writeErr)
 	}
-	if stdout.Len() != 0 || !strings.Contains(stderr.String(), "doctor found problems") {
-		t.Fatalf("stdout %q, stderr %q", stdout.String(), stderr.String())
+	var report struct {
+		Error  errorBody
+		Result service.DoctorResult
 	}
-	if ExitCode(err) != 1 || !errors.Is(err, service.ErrChecksFailed) {
-		t.Fatalf("exit %d, err %v", ExitCode(err), err)
+	if json.Unmarshal(stdout.Bytes(), &report) != nil || report.Error.Code != "checks_failed" || !report.Result.Failed || !strings.Contains(stderr.String(), "doctor found problems") || ExitCode(err) != 1 {
+		t.Fatalf("stdout=%q stderr=%q error=%v", stdout.String(), stderr.String(), err)
+	}
+}
+
+type shortWriter struct{ writes int }
+
+func (w *shortWriter) Write(data []byte) (int, error) {
+	w.writes++
+	return len(data) / 2, nil
+}
+
+func TestPartialJSONWriteSuppressesSecondDocument(t *testing.T) {
+	var out shortWriter
+	var diagnostic bytes.Buffer
+	streams := Streams{Out: &out, Err: &diagnostic}
+	err := NewRenderer(streams, "json").LogEvent(service.Event{Type: "logs", Logs: "one line"})
+	if !errors.Is(err, io.ErrShortWrite) {
+		t.Fatalf("write error = %v", err)
+	}
+	if reportErr := ReportError(streams, "json", StreamError(err)); reportErr != nil || out.writes != 1 || !strings.Contains(diagnostic.String(), "short write") {
+		t.Fatalf("writes=%d stderr=%q error=%v", out.writes, diagnostic.String(), reportErr)
 	}
 }

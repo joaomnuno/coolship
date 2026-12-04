@@ -51,4 +51,4 @@ Running `doctor` in CI with the environment pair confirms that the credentials, 
 
 ## Exit codes
 
-`0` when no check failed; `1` when any check failed, in human and JSON mode alike.
+`0` when no check failed; `1` when any check failed, in human and JSON mode alike. In JSON, a failed check produces `error` with code `checks_failed` and places the check report under `result`.
