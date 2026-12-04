@@ -1,5 +1,5 @@
 {
   "title": "Guides",
   "description": "How-to guides for common Coolship workflows.",
-  "pages": ["ci", "monorepos", "environment-variables"]
+  "pages": ["ci", "monorepos", "environment-variables", "beta-migration"]
 }
