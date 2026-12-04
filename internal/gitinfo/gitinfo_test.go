@@ -169,7 +169,13 @@ func TestInspectReadsRemoteAndBranch(t *testing.T) {
 	// repository served by file:// stands in for a public host.
 	git("checkout", "-q", "feature")
 	git("branch", "-q", "other")
+	trace := filepath.Join(dir, "git-probe.trace")
+	t.Setenv("TMPDIR", filepath.Join(dir, "missing-temp-directory"))
+	t.Setenv("GIT_TRACE", trace)
 	heads, err := Heads(context.Background(), "file://"+dir)
+	if _, err := os.Stat(trace); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("probe wrote a trace file: %v", err)
+	}
 	if err != nil || !reflect.DeepEqual(heads, []string{"feature", "other"}) {
 		t.Fatalf("heads=%v err=%v", heads, err)
 	}

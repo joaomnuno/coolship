@@ -69,8 +69,8 @@ func Parse(remote string) (Repository, error) {
 
 // Heads lists the branches of a remote as an anonymous client sees them, or
 // fails when the remote cannot be read without credentials. The probe runs
-// in an empty directory that is also its home, with the user's git
-// configuration, credential helpers, and askpass programs disabled and git's
+// with the null device as its home and repository, with the user's Git
+// configuration, credential helpers, and askpass programs disabled and Git's
 // own environment variables dropped, so nothing stored on this machine — a
 // credential helper, ~/.netrc, ~/.git-credentials, an http.extraHeader in a
 // checkout or in GIT_CONFIG_PARAMETERS, the SSH agent — can make a private
@@ -80,12 +80,7 @@ func Heads(ctx context.Context, remote string) ([]string, error) {
 	if !strings.Contains(remote, "://") || strings.HasPrefix(remote, "-") {
 		return nil, fmt.Errorf("remote %q is not a URL", redact(remote))
 	}
-	home, err := os.MkdirTemp("", "coolship-probe-")
-	if err != nil {
-		return nil, fmt.Errorf("prepare the anonymous probe: %w", err)
-	}
-	defer os.RemoveAll(home)
-	out, err := run(ctx, home, probeEnvironment(home), "-c", "credential.helper=", "-c", "core.askPass=", "-c", "http.extraHeader=", "ls-remote", "--heads", "--", remote)
+	out, err := run(ctx, "", probeEnvironment(), "-c", "credential.helper=", "-c", "core.askPass=", "-c", "http.extraHeader=", "ls-remote", "--heads", "--", remote)
 	if err != nil {
 		var failure *commandError
 		if errors.As(err, &failure) {
@@ -107,12 +102,12 @@ func Heads(ctx context.Context, remote string) ([]string, error) {
 // a login from removed: git's own variables (a repository through GIT_DIR,
 // configuration through GIT_CONFIG_PARAMETERS, a client certificate), the
 // home directory that holds ~/.netrc and ~/.git-credentials, and the SSH
-// agent. Trust settings for a private certificate authority and tracing are
-// kept, proxies are inherited, and the given directory becomes the home and
-// the ceiling of repository discovery.
-func probeEnvironment(home string) []string {
-	kept := []string{"GIT_EXEC_PATH", "GIT_SSL_CAINFO", "GIT_SSL_CAPATH", "GIT_SSL_NO_VERIFY", "GIT_TRACE", "GIT_TRACE_CURL", "GIT_CURL_VERBOSE"}
-	dropped := []string{"HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "XDG_CONFIG_HOME", "SSH_AUTH_SOCK"}
+// agent. Trust settings for a private certificate authority and proxies are
+// inherited. The null device disables checkout discovery and provides no
+// home-relative credentials, even when the probe runs inside a checkout.
+func probeEnvironment() []string {
+	kept := []string{"GIT_SSL_CAINFO", "GIT_SSL_CAPATH", "GIT_SSL_NO_VERIFY"}
+	dropped := []string{"HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "XDG_CONFIG_HOME", "SSH_AUTH_SOCK", "NETRC", "SSLKEYLOGFILE"}
 	var environment []string
 	for _, entry := range os.Environ() {
 		name, _, _ := strings.Cut(entry, "=")
@@ -122,7 +117,7 @@ func probeEnvironment(home string) []string {
 		}
 		environment = append(environment, entry)
 	}
-	return append(environment, "HOME="+home, "USERPROFILE="+home, "XDG_CONFIG_HOME="+home, "GIT_CEILING_DIRECTORIES="+home,
+	return append(environment, "HOME="+os.DevNull, "USERPROFILE="+os.DevNull, "XDG_CONFIG_HOME="+os.DevNull, "GIT_DIR="+os.DevNull,
 		"GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=", "SSH_ASKPASS=",
 		"GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_SYSTEM="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1")
 }

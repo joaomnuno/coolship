@@ -55,7 +55,7 @@ changing one, or converting between the two forms, requires review.`,
 			steps := ui.NewSteps(streams, options.format, []string{"Choose the application", "Write coolship.toml"})
 			var result service.LinkResult
 			var err error
-			if steps.Live() {
+			if !link.DryRun && steps.Live() {
 				result, err = linkWithSteps(command.Context(), app, link, prompter, steps)
 			} else {
 				result, err = linkWithSpinner(command.Context(), app, link, prompter, ui.NewSpinner(streams))
@@ -63,7 +63,11 @@ changing one, or converting between the two forms, requires review.`,
 			if err != nil {
 				return err
 			}
-			if err := ui.NewRenderer(streams, options.format).Link(result); err != nil {
+			renderer := ui.NewRenderer(streams, options.format)
+			if link.DryRun {
+				return renderer.DryRun(result.Plan, result.Warnings)
+			}
+			if err := renderer.Link(result); err != nil {
 				return err
 			}
 			showNextSteps(command.Context(), app, options, streams, ui.NextStepOptions{Target: link.Target, NoDeploy: options.rerunPending})
@@ -78,6 +82,7 @@ changing one, or converting between the two forms, requires review.`,
 	command.Flags().StringVar(&link.Root, "root", "", "Local application root, relative to the project configuration directory (default: . for [project], the current directory for a named target)")
 	command.Flags().BoolVar(&link.Replace, "replace", false, "Authorize replacing a changed binding or converting between configuration forms")
 	approvalFlag(command, &link.Replace)
+	dryRunFlag(command, &link.DryRun)
 	return command
 }
 

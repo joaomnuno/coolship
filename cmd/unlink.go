@@ -22,10 +22,15 @@ Confirmation is required unless you pass --yes.`,
 			if err != nil {
 				return err
 			}
-			return ui.NewRenderer(streams, options.format).Unlink(result)
+			renderer := ui.NewRenderer(streams, options.format)
+			if unlink.DryRun {
+				return renderer.DryRun(result.Plan, nil)
+			}
+			return renderer.Unlink(result)
 		},
 	}
 	approvalFlag(command, &unlink.Yes)
+	dryRunFlag(command, &unlink.DryRun)
 	command.Flags().BoolVar(&unlink.All, "all", false, "Remove every binding in the configuration")
 	return command
 }

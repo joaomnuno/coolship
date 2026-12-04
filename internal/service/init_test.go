@@ -12,7 +12,23 @@ import (
 	"github.com/joaomnuno/coolship/internal/auth"
 	"github.com/joaomnuno/coolship/internal/config"
 	"github.com/joaomnuno/coolship/internal/models"
+	"github.com/joaomnuno/coolship/internal/sshkey"
 )
+
+func TestInitDryRunDoesNotGenerateOrRegisterAKey(t *testing.T) {
+	fake := newBackend()
+	app, _, _ := testApp(fake)
+	app.deps.GenerateKey = func(string) (sshkey.Pair, error) {
+		t.Fatal("dry run generated a key")
+		return sshkey.Pair{}, nil
+	}
+	result, err := app.Init(context.Background(), InitOptions{
+		Options: Options{CWD: unlinkedDirectory(t)}, Project: "Personal", CreateDeployKey: "proposed", DryRun: true, Yes: true,
+	}, nil, nil, nil)
+	if err != nil || !result.Plan.NewDeployKey || result.DeployKey != nil {
+		t.Fatalf("plan=%+v err=%v", result.Plan, err)
+	}
+}
 
 func TestInitPlansConfirmsCreatesAndBinds(t *testing.T) {
 	f := newBackend()

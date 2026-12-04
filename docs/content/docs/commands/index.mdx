@@ -55,6 +55,8 @@ Every command accepts these. Overrides apply to a single invocation and never re
 
 Use `-t` or `--target` to select an application, for example `coolship deploy -t api`. Commands that previously accepted a positional target retain that shortcut.
 
+`init`, `link`, `env push`, `domain set`, and `unlink` support `--dry-run`. Plans may read Coolify and reserve no resources. A plan writes neither local files nor remote resources, including with `--yes`. Use `--json` to read the typed `plan` object.
+
 ## Conventions
 
 - **Nothing changes without a look first.** Commands that change something — `init`, `link` over a different binding, `unlink`, `env push`, `domain set` — show the plan and ask for confirmation. When stdin is not a terminal, pass `--yes` (`link` also accepts `--replace`) or the command refuses rather than guessing.

@@ -25,9 +25,10 @@ type EnvOptions struct {
 
 type EnvPushOptions struct {
 	EnvOptions
-	Prune bool
-	Force bool
-	Yes   bool
+	Prune  bool
+	Force  bool
+	Yes    bool
+	DryRun bool
 }
 
 // EnvChange is one key's difference between the local file and the remote
@@ -269,7 +270,7 @@ func (a *App) EnvPush(ctx context.Context, options EnvPushOptions, confirm Confi
 		if options.Prune {
 			return EnvPushResult{}, input(errors.New("--prune cannot be combined with --file -"))
 		}
-		if !options.Yes {
+		if !options.Yes && !options.DryRun {
 			return EnvPushResult{}, input(errors.New("env push --file - requires --yes"))
 		}
 	}
@@ -308,7 +309,7 @@ func (a *App) EnvPush(ctx context.Context, options EnvPushOptions, confirm Confi
 	if !options.Prune && len(diff.Removed) > 0 {
 		result.Warnings = append(result.Warnings, fmt.Sprintf("%d remote-only key(s) were left in place; use --prune to delete them", len(diff.Removed)))
 	}
-	if plan.Empty() {
+	if options.DryRun || plan.Empty() {
 		return result, nil
 	}
 	if !options.Yes {

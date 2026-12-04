@@ -36,6 +36,7 @@ type LinkOptions struct {
 	Root            string
 	Replace         bool
 	NoInput         bool
+	DryRun          bool
 }
 
 // InitOptions creates an application for the current repository and binds it.
@@ -59,6 +60,7 @@ type InitOptions struct {
 	Yes             bool
 	Deploy          bool
 	Timeout         time.Duration // deployment observation, when Deploy is set
+	DryRun          bool
 }
 
 // SourcePublic, SourceGitHubApp, and SourceDeployKey are the ways Coolify can
@@ -222,6 +224,7 @@ type DomainSetOptions struct {
 	Redirect string
 	Force    bool
 	Yes      bool
+	DryRun   bool
 }
 
 // DomainPlan is the replacement domain set shows before asking. For a
@@ -232,6 +235,7 @@ type DomainPlan struct {
 	Current         []string        `json:"current"`
 	Domains         []string        `json:"domains"`
 	Redirect        string          `json:"redirect,omitempty"`
+	Force           bool            `json:"force,omitempty"`
 	CurrentServices []ServiceDomain `json:"current_services,omitempty"`
 	Services        []ServiceDomain `json:"services,omitempty"`
 }
@@ -306,8 +310,9 @@ type OpenResult struct {
 
 type UnlinkOptions struct {
 	Options
-	Yes bool
-	All bool
+	Yes    bool
+	All    bool
+	DryRun bool
 }
 
 // UnlinkPlan describes the bindings that will be removed.
@@ -327,9 +332,10 @@ type UnlinkTarget struct {
 type ConfirmUnlink func(context.Context, UnlinkPlan) (bool, error)
 
 type UnlinkResult struct {
-	Path    string   `json:"path"`
-	Targets []string `json:"targets,omitempty"`
-	All     bool     `json:"all,omitempty"`
+	Path    string     `json:"path"`
+	Targets []string   `json:"targets,omitempty"`
+	All     bool       `json:"all,omitempty"`
+	Plan    UnlinkPlan `json:"-"`
 }
 
 // CompletionTarget is one named target a shell can offer for a target
@@ -580,6 +586,7 @@ type LinkPlan struct {
 	Path      string     `json:"path"`
 	Target    TargetInfo `json:"target"`
 	Replacing bool       `json:"replacing"`
+	Unchanged bool       `json:"unchanged,omitempty"`
 	// Converting reports that the file changes between the single [project]
 	// form and named [apps.<name>] targets, which drops the other form.
 	Converting bool `json:"converting,omitempty"`
@@ -589,6 +596,7 @@ type LinkResult struct {
 	Path     string     `json:"path"`
 	Target   TargetInfo `json:"target"`
 	Warnings []string   `json:"warnings,omitempty"`
+	Plan     LinkPlan   `json:"-"`
 }
 
 // Event carries requested logs or workflow progress. It never contains

@@ -71,6 +71,10 @@ func (o *commandOptions) hint(streams ui.Streams, text string) {
 	ui.Hint(streams, o.format, text)
 }
 
+func dryRunFlag(command *cobra.Command, enabled *bool) {
+	command.Flags().BoolVar(enabled, "dry-run", false, "Show the plan without making changes")
+}
+
 func approvalFlag(command *cobra.Command, approved *bool) {
 	command.Flags().BoolVarP(approved, "yes", "y", false, "Approve this action without prompting")
 }

@@ -597,6 +597,68 @@ func TestLinkedProjectDrivesEveryWorkflow(t *testing.T) {
 	}
 }
 
+func TestDryRunPlansWithoutRemoteOrLocalWrites(t *testing.T) {
+	s := &server{keys: []map[string]any{}, variables: []map[string]any{{"uuid": "v1", "key": "EXISTING", "value": "remote-secret", "real_value": "remote-secret"}}}
+	instance := newServer(t, s)
+	dir := projectDirectory(t)
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"init", "--project", "Personal", "--deploy", "--source", "public"}, `"deploy":true`},
+		{[]string{"init", "--project", "Fresh", "--create-project", "--source", "public"}, `"new_project":true`},
+		{[]string{"init", "--project", "Personal", "--source", "deploy-key", "--create-deploy-key", "proposed"}, `"new_deploy_key":true`},
+		{[]string{"link", "--project", "Personal", "--environment", "production", "--application", "fenix-bot"}, `"application":"fenix-bot"`},
+	} {
+		out, diagnostic, err := run(t, instance.URL, dir, "", append(tc.args, "--dry-run", "--yes", "--no-input", "--json")...)
+		if err != nil || !json.Valid([]byte(out)) || !strings.Contains(out, tc.want) {
+			t.Fatalf("%v: out=%q stderr=%q err=%v", tc.args, out, diagnostic, err)
+		}
+		if paths, err := os.ReadDir(dir); err != nil || len(paths) != 1 || paths[0].Name() != ".git" {
+			t.Fatalf("unexpected local files: %v, error %v", paths, err)
+		}
+	}
+	if _, _, err := run(t, instance.URL, dir, "", "link", "--dry-run", "--no-input", "--project", "Personal", "--environment", "production"); !errors.Is(err, service.ErrInput) || !strings.Contains(err.Error(), "--application") {
+		t.Fatalf("missing explicit application: %v", err)
+	}
+	const binding = "project = 'Personal'\nenvironment = 'production'\napplication = 'fenix-bot'\n"
+	original := []byte("version = 1\n[apps.api]\n" + binding + "\n[apps.web]\n" + binding)
+	path := filepath.Join(dir, "coolship.toml")
+	if err := os.WriteFile(path, original, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		args []string
+		in   string
+		want string
+	}{
+		{[]string{"unlink", "--all", "--yes"}, "", `"name":"web"`},
+		{[]string{"domain", "set", "new.example.com", "-t", "api", "--yes"}, "", `"domains":["https://new.example.com"]`},
+		{[]string{"env", "push", "--file", "-", "-t", "api"}, "EXISTING=local-secret\n", `"update":[{"key":"EXISTING"}]`},
+	} {
+		out, diagnostic, err := run(t, instance.URL, dir, tc.in, append(tc.args, "--dry-run", "--no-input", "--json")...)
+		if err != nil || !json.Valid([]byte(out)) || !strings.Contains(out, tc.want) || strings.Contains(out+diagnostic, "local-secret") || strings.Contains(out+diagnostic, "remote-secret") {
+			t.Fatalf("%v: out=%q stderr=%q err=%v", tc.args, out, diagnostic, err)
+		}
+	}
+	out, _, err := run(t, instance.URL, dir, "", "unlink", "--all", "--dry-run")
+	if err != nil || !strings.Contains(out, "  api  Personal") || !strings.Contains(out, "  web  Personal") {
+		t.Fatalf("human unlink plan: %q, %v", out, err)
+	}
+	actual, err := os.ReadFile(path)
+	if err != nil || !bytes.Equal(actual, original) {
+		t.Fatalf("binding changed during dry run: %s (%v)", actual, err)
+	}
+	for request, count := range s.counts() {
+		if !strings.HasPrefix(request, "GET ") && count != 0 {
+			t.Errorf("unexpected dry-run request %s (%d calls)", request, count)
+		}
+	}
+	if _, _, err := run(t, instance.URL, dir, "", "delete", "--dry-run"); !errors.Is(err, service.ErrInput) {
+		t.Fatalf("unsupported dry run: %v", err)
+	}
+}
+
 func TestInitCreatesThenEveryCommandResolvesIt(t *testing.T) {
 	s := &server{deployment: []string{"finished"}}
 	instance := newServer(t, s)

@@ -118,7 +118,7 @@ func (a *App) Link(ctx context.Context, options LinkOptions, selectChoice Select
 		return LinkResult{}, linkSelection(err, "--application", "--application-uuid")
 	}
 	outcome, err := a.writeBinding(ctx, p, backend, bindingRequest{
-		credentials: credentials, authOptions: authOptions, target: options.Target, root: options.Root, replace: options.Replace,
+		credentials: credentials, authOptions: authOptions, target: options.Target, root: options.Root, replace: options.Replace, dryRun: options.DryRun,
 		projects: projects, project: remoteProject, environments: environments, environment: environment,
 		applications: details.Applications, application: application,
 	}, confirm)
@@ -248,6 +248,7 @@ type bindingRequest struct {
 	environment  models.Environment
 	applications []models.Application
 	application  models.Application
+	dryRun       bool
 }
 
 type bindingOutcome struct {
@@ -302,8 +303,17 @@ func (a *App) writeBinding(ctx context.Context, p project.Project, backend Backe
 	}
 	resolved := project.Context{Project: candidate, Target: target, InstanceName: request.credentials.Name, InstanceURL: request.credentials.URL,
 		RemoteProject: verified.Project, Environment: verified.Environment, Application: verified.Application}
-	plan := LinkPlan{Path: p.ConfigPath, Target: targetInfo(resolved), Replacing: proposal.Review,
+	plan := LinkPlan{Path: p.ConfigPath, Target: targetInfo(resolved), Replacing: proposal.Review, Unchanged: proposal.Unchanged,
 		Converting: project.Linked(p, request.target) && p.Config.Named() != proposal.Config.Named()}
+	warnings := verified.Warnings
+	if request.authOptions.URL != "" {
+		warnings = append(warnings, "Credentials come from COOLSHIP_URL and COOLSHIP_TOKEN. The binding omits a named context.")
+	}
+	outcome := bindingOutcome{result: LinkResult{Path: p.ConfigPath, Target: plan.Target, Warnings: warnings}, context: resolved}
+	if request.dryRun {
+		outcome.result.Plan = plan
+		return outcome, nil
+	}
 	replace := request.replace
 	if plan.Replacing && !replace {
 		if confirm == nil {
@@ -324,11 +334,7 @@ func (a *App) writeBinding(ctx context.Context, p project.Project, backend Backe
 	if err := project.WriteBinding(p, request.target, binding, replace); err != nil {
 		return bindingOutcome{}, input(err)
 	}
-	warnings := verified.Warnings
-	if request.authOptions.URL != "" {
-		warnings = append(warnings, "Credentials come from COOLSHIP_URL and COOLSHIP_TOKEN; no named context was written.")
-	}
-	return bindingOutcome{result: LinkResult{Path: p.ConfigPath, Target: plan.Target, Warnings: warnings}, context: resolved}, nil
+	return outcome, nil
 }
 
 func choose(ctx context.Context, kind string, choices []Choice, selectChoice Selector) (string, error) {

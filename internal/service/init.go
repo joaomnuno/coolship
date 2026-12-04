@@ -165,6 +165,9 @@ func (a *App) Init(ctx context.Context, options InitOptions, selectChoice Select
 	// The plan carries the warnings so the confirmation shows them while the
 	// answer can still be no; the result reports them again afterwards.
 	plan.Warnings = warnings
+	if options.DryRun {
+		return InitResult{Plan: plan, Warnings: warnings}, nil
+	}
 	if !options.Yes {
 		if confirm == nil {
 			return InitResult{}, input(errors.New("creating an application requires --yes when input is noninteractive"))

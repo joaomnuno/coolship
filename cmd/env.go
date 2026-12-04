@@ -106,7 +106,7 @@ deployment. Use --file - to read dotenv from stdin, with --yes and without
 			steps := ui.NewSteps(streams, options.format, []string{"Compare variables", "Write variables"})
 			var result service.EnvPushResult
 			var err error
-			if push.File != "-" && steps.Live() {
+			if !push.DryRun && push.File != "-" && steps.Live() {
 				result, err = pushWithSteps(command.Context(), app, push, prompter, steps)
 			} else {
 				result, err = app.EnvPush(command.Context(), push, prompter.ConfirmPush)
@@ -114,12 +114,17 @@ deployment. Use --file - to read dotenv from stdin, with --yes and without
 			if err != nil {
 				return err
 			}
-			return ui.NewRenderer(streams, options.format).EnvPush(result)
+			renderer := ui.NewRenderer(streams, options.format)
+			if push.DryRun {
+				return renderer.DryRun(result.Plan, result.Warnings)
+			}
+			return renderer.EnvPush(result)
 		},
 	}
 	pushCommand.Flags().BoolVar(&push.Prune, "prune", false, "Delete remote variables that are not in the local file")
 	pushCommand.Flags().BoolVar(&push.Force, "force", false, "Overwrite remote values Coolify withholds")
 	approvalFlag(pushCommand, &push.Yes)
+	dryRunFlag(pushCommand, &push.DryRun)
 
 	group.AddCommand(pull, diff, pushCommand)
 	order[group] = []*cobra.Command{pull, diff, pushCommand}

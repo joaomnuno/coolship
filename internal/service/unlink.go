@@ -36,6 +36,9 @@ func (a *App) Unlink(ctx context.Context, options UnlinkOptions, confirm Confirm
 			plan.Targets = []UnlinkTarget{{Name: key, Binding: binding}}
 		}
 	}
+	if options.DryRun {
+		return UnlinkResult{Path: plan.Path, All: plan.All, Plan: plan}, nil
+	}
 	if !options.Yes {
 		if confirm == nil {
 			return UnlinkResult{}, input(errors.New("unlinking requires --yes when input is noninteractive"))

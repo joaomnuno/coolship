@@ -666,6 +666,8 @@ Two commands answer with a status and no message, like `git diff --exit-code`: `
 
 Use `--no-input` to suppress selectors, forms, confirmations, and setup offers. Pass explicit selectors and `--yes` where the action requires approval. `link --no-input` requires an explicit project, environment, and application.
 
+Use `--dry-run` with `init`, `link`, `env push`, `domain set`, or `unlink` to inspect the proposed changes. Dry-run may read Coolify to validate the plan and reserves no resources. It performs no writes, even with `--yes`. Add `--json` for a typed `plan` object.
+
 ## Server compatibility
 
 **Verified against Coolify 4.7.10 on 2026-12-04.** All 21 steps in `scripts/e2e` passed on the isolated `coolship-example` application. This covers the standard application workflow, including deploy, logs, variables, domains, lifecycle, and unlink. The Compose service-specific verification below was performed on 4.4.0.
