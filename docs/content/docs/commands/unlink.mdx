@@ -1,42 +1,40 @@
 ---
 title: unlink
-description: Delete coolship.toml. Nothing on the Coolify server changes.
+description: Remove a local Coolify binding from the project configuration.
 ---
 
 ```text
 coolship unlink [flags]
 ```
 
-`unlink` deletes the discovered `coolship.toml`. Deletion asks for confirmation, or requires `--yes` when input is noninteractive, and refuses if the file changed since it was read.
+Remove the binding selected by the working directory or `--target`. Coolship preserves other targets and their TOML. `--all` removes every binding and lists them before confirmation. Remote applications are unaffected.
 
-```text
-$ coolship unlink
-Delete /home/you/my-app/coolship.toml (Personal / production / fenix-bot)? [y/N]: y
-Unlinked /home/you/my-app/coolship.toml
-```
+When the last binding is removed, Coolship deletes a bare configuration file and retains an unlinked file if comments remain. It refuses to overwrite a file that has changed since it was read.
 
 ## Flags
 
-| Flag          | Purpose                     |
-| ------------- | --------------------------- |
-| `-y`, `--yes` | Delete without confirmation. |
+| Flag | Purpose |
+| --- | --- |
+| `-t`, `--target NAME` | Remove the named target. |
+| `--all` | Remove every binding. Use this without `--target`. |
+| `-y`, `--yes` | Skip confirmation. Required in noninteractive mode. |
 
 ## Examples
 
 ```bash
 coolship unlink
-coolship unlink --yes
-coolship --cwd ../other-app unlink --yes
+coolship unlink --target api
+coolship unlink --all --yes
 ```
-
-In a monorepo the whole file is deleted, including every named target; to drop one target, edit the file.
 
 ## JSON
 
 ```json
-{ "path": "/home/you/my-app/coolship.toml" }
+{ "path": "/home/you/my-app/coolship.toml", "targets": ["api"] }
 ```
+
+`targets` lists named bindings that were removed. `all` is `true` when `--all` was used.
 
 ## Exit codes
 
-`0` when the file was deleted; `2` when there is no configuration to delete, when the file changed since it was read, or when `--yes` is missing noninteractively; `130` when the prompt is cancelled.
+`0` when the selected bindings were removed. `2` for missing or ambiguous bindings, conflicting flags, a changed file, or missing confirmation in noninteractive mode. `130` when the prompt is cancelled.

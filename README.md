@@ -46,7 +46,7 @@ because the repository is already linked to the correct Coolify project, environ
 
 ## Status
 
-🚧 **Early development.** `init`, `link`, `status`, `deploy`, `deployments`, `cancel`, `stop`, `start`, `restart`, `logs`, `open`, `unlink`, `delete`, `config`, `doctor`, `env pull|diff|push`, `preview`, `dev`, and `login` are implemented, tested, and verified against live Coolify instances, with the core end-to-end suite re-verified on 4.4.0 — see [Server compatibility](#server-compatibility) for what that does and does not cover. `domain` and `domain set` are implemented and tested too, and both have now been confirmed against a live instance (a read, and a `domain set` that reapplies the current domains).
+🚧 **Early development.** `init`, `link`, `status`, `deploy`, `deployments`, `cancel`, `stop`, `start`, `restart`, `logs`, `open`, `unlink`, `delete`, `config`, `doctor`, `env pull|diff|push`, `preview`, `dev`, and `login` are implemented, tested, and verified against live Coolify instances, with the core end-to-end suite re-verified on 4.7.10 — see [Server compatibility](#server-compatibility) for what that does and does not cover. `domain` and `domain set` are implemented and tested too, and both have now been confirmed against a live instance (a read, and a `domain set` that reapplies the current domains).
 
 Ideas, feedback, and contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -131,7 +131,7 @@ $ coolship login
 Logged in to home, now the default.
 ```
 
-In a terminal, `login` asks one step at a time: self-hosted or Coolify Cloud, the URL, a context name, and the token. The URL is checked right away through Coolify's public health check, and the token as soon as it is typed; a failed check explains itself and offers Retry, Go back, or Leave, and nothing is written until the last step. Shift+Tab edits the previous answer, and Esc leaves (exit 130). A URL and token that are already saved are refused as a duplicate. Create the token in Coolify under your profile's **Keys & Tokens** page with the *read*, *write*, and *deploy* abilities; build logs and secret values are also withheld unless the token has *sensitive read*. The token is never echoed and never accepted as a flag. For CI, either set `COOLSHIP_URL` and `COOLSHIP_TOKEN` (no login needed) or pipe the token: `echo "$TOKEN" | coolship login --url … --name ci --token-stdin` (`--context ci` names it too, `--url https://app.coolify.io` is Coolify Cloud, and without a terminal a missing `--url` or `--name` is an error rather than a prompt; the same checks run and fail with their error code). `coolship logout NAME` removes a context.
+In a terminal, `login` asks one step at a time: self-hosted or Coolify Cloud, the URL, a context name, and the token. The URL is checked right away through Coolify's public health check, and the token as soon as it is typed; a failed check explains itself and offers Retry, Go back, or Leave, and nothing is written until the last step. Shift+Tab edits the previous answer, and Esc leaves (exit 130). An unchanged login verifies and reuses the saved context. Use `--replace` to change the URL or token of an existing context. Create the token in Coolify under your profile's **Keys & Tokens** page with the *read*, *write*, and *deploy* abilities; build logs and secret values are also withheld unless the token has *sensitive read*. The token is never echoed and never accepted as a flag. For CI, either set `COOLSHIP_URL` and `COOLSHIP_TOKEN` (no login needed) or pipe the token: `echo "$TOKEN" | coolship login --url … --name ci --token-stdin` (`--context ci` names it too, `--url https://app.coolify.io` is Coolify Cloud, and without a terminal `--url` is required and the context name defaults to one derived from the host). `coolship logout NAME` removes a context.
 
 Then link a repository. If it is already an application on Coolify, `link` binds it; if it is not on Coolify yet, `init` creates the application from the repository's remote — public, or private through a GitHub App or a deploy key — and binds it in one step:
 
@@ -277,7 +277,7 @@ coolship link --project Personal --environment production --application fenix-bo
 
 Names are matched exactly within their selected parent. Use `--project-uuid`, `--environment-uuid`, or `--application-uuid` to select by UUID instead of a name. Whichever way a resource is selected, `link` writes its UUID beside its name.
 
-Replacing a different existing binding requires confirmation, or `--replace` when noninteractive. Re-running `link` with the same result leaves the file, including its comments, untouched.
+Replacing a different existing binding requires confirmation, or `--replace` when noninteractive. Relinking preserves the existing root, dev command, and TOML comments. Use `--root` to change the root. Re-running `link` with the same result leaves the file untouched.
 
 ### `coolship status`
 
@@ -426,7 +426,7 @@ $ coolship doctor
 
 ### `coolship config`
 
-In a terminal, `config` opens a form that shows the binding, where credentials come from, and the instance, and edits your preferences (`verbosity`, `build_logs`, `color`, `hints`, `update_check`). Save writes only the keys you changed to `preferences.toml`, and Esc leaves without writing. Piped or with `--format json`, it prints the same view as `config show`: the discovered file, target, binding, and which credentials would be used, after overrides. It reads files only — no request is made and no token is shown.
+In a terminal, `config` opens a form that shows the binding, where credentials come from, and the instance, and edits your preferences (`verbosity`, `build_logs`, `color`, `hints`, `update_check`). Save writes only the keys you changed to `preferences.toml`, and Esc leaves without writing. Piped or with `--format json`, it prints the same view as `config show`: the discovered file, target, binding, and which credentials would be used, after overrides. Unlinked directories and monorepo roots without a selected target still show preferences and credential provenance. Inspection reads local files and omits the token.
 
 ```bash
 coolship config show
@@ -445,7 +445,12 @@ Added cs: /home/you/.local/bin/cs runs coolship
 
 ### `coolship unlink`
 
-Delete `coolship.toml` — in a monorepo, that removes every `[apps.<name>]` target in it, and the confirmation lists them. Nothing on the server changes. Deletion asks for confirmation, or requires `--yes` when noninteractive, and refuses if the file changed since it was read.
+Remove the local binding selected by the working directory or `--target`. Use `--all` to remove every binding. Unlink leaves remote applications alone and preserves the other targets and their TOML. When the last binding is removed, Coolship keeps any remaining comments in an unlinked file. It asks for confirmation or requires `--yes` when noninteractive, and refuses if the file changed since it was read.
+
+```bash
+coolship unlink --target api
+coolship unlink --all --yes
+```
 
 ### `coolship delete`
 
@@ -466,7 +471,7 @@ Deleted fenix-bot from Personal
 Next: coolship unlink to remove the binding that now names a deleted application
 ```
 
-The plan names the URLs the application answers on, because that is how the wrong application is usually recognized in time. `--yes` skips the question and is required when noninteractive; `--keep-volumes` leaves the volumes on the server, so data outlives the application. `coolship.toml` is kept, and then names an application that is gone — `--unlink` deletes it in the same run. The project, the environment, and the server stay: deleting those is Coolify administration, which Coolship does not do. Coolify requires a team administrator's token and answers a member's with `403`.
+The plan names the URLs the application answers on, because that is how the wrong application is usually recognized in time. `--yes` skips the question and is required when noninteractive; `--keep-volumes` leaves the volumes on the server, so data outlives the application. Use `--unlink` to remove the selected local binding in the same run. The project, the environment, and the server stay: deleting those is Coolify administration, which Coolship does not do. Coolify requires a team administrator's token and answers a member's with `403`.
 
 ### `coolship preview`
 
@@ -632,7 +637,7 @@ Both are required together, and the pair cannot be combined with `--context` or 
 
 Results go to stdout; prompts, progress, and diagnostics go to stderr, so piping stdout stays useful. `--format json` prints one result object, and `logs --format json` prints newline-delimited events.
 
-Human output is colored only when the stream it goes to is a terminal, and each stream is decided on its own, so `coolship status | cat` prints plain text while a prompt on the terminal is still styled. Set [`NO_COLOR`](https://no-color.org) or pass `--no-color` to turn styling off everywhere; `TERM=dumb` and `CI` do the same. JSON output and the server's logs are never styled.
+With `color = "auto"`, Coolship styles each human output stream when it goes to a terminal. `always` also styles pipes, and `never` disables styling. `--no-color`, `NO_COLOR`, `TERM=dumb`, and `CI` take precedence. JSON and raw server logs keep their original content.
 
 `--verbose` prints one line on stderr per request Coolship sends (method, URL, status, time) and streams build logs; `--debug` adds every request and response with the token masked to its last four characters and secret values in bodies (variable values, private keys, passwords, tokens) shown as `[redacted]`; set `COOLSHIP_DEBUG_UNREDACTED=1` to see bodies exactly as sent. Both are long-only, since `-v` is the version. `COOLSHIP_VERBOSITY=normal|verbose|debug` sets the level in CI, and the `verbosity` preference sets the default. Stdout and `--format json` are the same at every level.
 
@@ -659,7 +664,9 @@ Two commands answer with a status and no message, like `git diff --exit-code`: `
 
 ## Server compatibility
 
-**Verified against Coolify 4.4.0 on 2026-10-06.** All 21 `scripts/e2e` steps passed on the isolated example application, covering resolution, runtime logs and follow, variables and cleanup, local dev, domain reads and a no-op write, deployment, history, lifecycle, refusal paths, and unlink. On an existing three-service Compose application, `logs --service NAME` returned distinct snapshots for all three services; an unknown service returned an error with no log output. Two services were followed for six seconds each and interrupted with exit 130. No new lines appeared during those short follow windows; controlled-server tests cover new-line delivery and selector retention during retries. No production application was changed by the Compose checks.
+**Verified against Coolify 4.7.10 on 2026-12-04.** All 21 steps in `scripts/e2e` passed on the isolated `coolship-example` application. This covers the standard application workflow, including deploy, logs, variables, domains, lifecycle, and unlink. The Compose service-specific verification below was performed on 4.4.0.
+
+**Previous verification on Coolify 4.4.0 on 2026-10-06.** All 21 `scripts/e2e` steps passed on the isolated example application, covering resolution, runtime logs and follow, variables and cleanup, local dev, domain reads and a no-op write, deployment, history, lifecycle, refusal paths, and unlink. On an existing three-service Compose application, `logs --service NAME` returned distinct snapshots for all three services; an unknown service returned an error with no log output. Two services were followed for six seconds each and interrupted with exit 130. No new lines appeared during those short follow windows; controlled-server tests cover new-line delivery and selector retention during retries. No production application was changed by the Compose checks.
 
 The live token had sensitive-read permission. A token without it was not available for a live refusal check; the permission requirement was checked in the 4.4.0 source and existing permission handling is covered by controlled-server tests. `init`, `delete`, a real deployment cancellation, private-source creation, and a real preview deployment were not re-run on 4.4.0; their earlier verification remains recorded below.
 
@@ -674,7 +681,7 @@ Between 4.3.18 and 4.3.23, Coolify changed four things that touch endpoints Cool
 * `POST /applications/public` now rewrites an scp-style SSH remote to its https form before parsing it, so a GitHub SSH remote becomes the `owner/repo` slug on the public GitHub source instead of being stored verbatim. Coolship sends the SSH form only to `/applications/private-deploy-key`, which is unchanged.
 * Domain conflict detection was rewritten: conflicts are keyed by the domain without its scheme or trailing slash, and a Compose application's per-service domains are counted. This is the refusal `domain set` relays.
 
-`DeployController`, `ProjectController`, `SecurityController`, `GithubAppController`, the deployment-status enum, the environment-variable model, and the authorization policies are byte-identical between the two releases, so deployment, history, cancellation, hierarchy resolution, variables, keys, and GitHub App lookups hold exactly as recorded. The 4.4.0 verification above supersedes that baseline; other versions are untested.
+`DeployController`, `ProjectController`, `SecurityController`, `GithubAppController`, the deployment-status enum, the environment-variable model, and the authorization policies are byte-identical between the two releases, so deployment, history, cancellation, hierarchy resolution, variables, keys, and GitHub App lookups hold exactly as recorded. The newer verification above covers the standard workflow on 4.7.10.
 
 Limits worth knowing:
 

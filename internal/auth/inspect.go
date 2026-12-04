@@ -20,6 +20,25 @@ type Report struct {
 	Err           error       `json:"-"`
 }
 
+// Selected returns the same instance metadata that credential resolution would
+// select, without returning a token.
+func (r Report) Selected(context string) (Instance, error) {
+	if r.Err != nil {
+		return Instance{}, r.Err
+	}
+	var names []string
+	for _, instance := range r.Instances {
+		if context == instance.Name || context == "" && instance.Default {
+			return instance, nil
+		}
+		names = append(names, instance.Name)
+	}
+	if context != "" {
+		return Instance{}, contextNotFound(context, names)
+	}
+	return Instance{}, &NoDefaultContextError{}
+}
+
 // Inspect reports credential availability. It never fails: every problem is
 // carried in the report so a diagnostic can show several at once.
 func Inspect(options Options) Report {

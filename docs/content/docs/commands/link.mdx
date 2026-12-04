@@ -47,8 +47,8 @@ The prompts appear only when a choice is genuinely ambiguous; a single project, 
 | `--environment-uuid UUID`   | Pin an environment UUID within the selected project.                                                                      |
 | `--application NAME`        | Exact application name within the selected environment.                                                                   |
 | `--application-uuid UUID`   | Pin an application UUID within the selected environment.                                                                  |
-| `--root PATH`               | Local application root, relative to the project configuration directory (default: `.` for `[project]`, the current directory for a named target). |
-| `--replace`                 | Replace existing changed configuration, including comments and unrelated settings.                                        |
+| `--root PATH`               | Local application root relative to the project configuration directory. Relinking uses the existing root. New bindings use `.` for `[project]` or the current directory for a named target. |
+| `--replace`                 | Authorize replacing a changed binding or converting between configuration forms.                                        |
 
 `-e`, `--environment NAME` (global) selects the environment by name, and `--target NAME` writes an `[apps.NAME]` table instead of `[project]`.
 
@@ -65,7 +65,7 @@ Supplying selectors runs without prompts, which is what CI needs. Names are matc
 
 ## Behavior
 
-- Replacing a different existing binding requires confirmation, or `--replace` when noninteractive. Replacing regenerates the complete configuration, including comments.
+- Replacing a different existing binding requires confirmation, or `--replace` when noninteractive. Relinking preserves the existing root, `dev` command, sibling bindings, and TOML comments. Use `--root` to move the local application root.
 - Re-running `link` with the same result leaves the file, including its comments, untouched.
 - A change to the UUID pins alone, such as linking a file that has names only or refreshing a pin that no longer exists, is written without review.
 - In a monorepo, adding a target keeps the others; changing one, or converting between the single and named forms, requires review. See [Monorepos](/docs/guides/monorepos).

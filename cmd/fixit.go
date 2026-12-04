@@ -180,7 +180,7 @@ func (f *fixer) fix(ctx context.Context, prompter *ui.Prompter, found problem.Pr
 		if yes, err := prompter.YesNo(ctx, "Set it up now?", true); err != nil || !yes {
 			return nil, false, err
 		}
-		return f.args, true, f.execute(ctx, append([]string{"login", "--url=" + address, "--name=" + name}, globals...))
+		return f.args, true, f.execute(ctx, append([]string{"login", "--url=" + address, "--name=" + name, "--replace"}, globals...))
 	case problem.FixLink:
 		choice, err := prompter.Select(ctx, "how to link this directory", []service.Choice{
 			{ID: "link", Name: "Link an existing application (coolship link)"},
@@ -250,7 +250,7 @@ func (f *fixer) openPage(ctx context.Context, prompter *ui.Prompter, found probl
 	case problem.CodeMissingPermissions, problem.CodeTokenExceedsRole:
 		if name, address := f.savedContext(found.Instance); name != "" && !f.environmentCredentials() {
 			f.say("Create a token with the permissions there, then enter it here.")
-			return f.args, true, f.execute(ctx, append([]string{"login", "--url=" + address, "--name=" + name}, globals...))
+			return f.args, true, f.execute(ctx, append([]string{"login", "--url=" + address, "--name=" + name, "--replace"}, globals...))
 		}
 		f.say("Create a token with the permissions there, then run coolship login.")
 	default:

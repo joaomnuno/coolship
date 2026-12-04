@@ -31,7 +31,8 @@ file records each resource's UUID beside its name; a UUID that no longer
 exists falls back to the name, with a warning to run link again.
 
 Linking changes only local configuration. Existing changed bindings require
-confirmation or --replace; replacing regenerates the complete configuration.
+confirmation or --replace. Relinking preserves the root and dev command,
+and --root can explicitly set a different application root.
 
 In a monorepo, --target NAME writes an [apps.NAME] table instead of [project],
 with the current directory as its root. Adding a target keeps the others;
@@ -73,7 +74,7 @@ changing one, or converting between the two forms, requires review.`,
 	command.Flags().StringVar(&link.EnvironmentUUID, "environment-uuid", "", "Pin an environment UUID within the selected project")
 	command.Flags().StringVar(&link.ApplicationUUID, "application-uuid", "", "Pin an application UUID within the selected environment")
 	command.Flags().StringVar(&link.Root, "root", "", "Local application root, relative to the project configuration directory (default: . for [project], the current directory for a named target)")
-	command.Flags().BoolVar(&link.Replace, "replace", false, "Replace existing changed configuration, including comments and unrelated settings")
+	command.Flags().BoolVar(&link.Replace, "replace", false, "Authorize replacing a changed binding or converting between configuration forms")
 	return command
 }
 

@@ -37,13 +37,13 @@ The credentials could not be used as given: `COOLSHIP_URL` without `COOLSHIP_TOK
 
 ### already_saved
 
-`coolship login` was given an instance URL and token that a saved context already holds, so there was nothing to save. The message names the context. Use it with `--context NAME`, or make it the default by logging in again with the same URL and token, that context's name, and `--default` (`coolship login --url URL --name NAME --default --token-stdin`), or run `coolship logout NAME` first to save the same token under another name.
+`coolship login` was given an instance URL and token that a different context name already holds. The message names the context. Use it with `--context NAME`, or make it the default by logging in again with the same URL and token, that context's name, and `--default` (`coolship login --url URL --name NAME --default --token-stdin`), or run `coolship logout NAME` first to save the same token under another name.
 
 ## Project binding
 
 ### not_linked
 
-No `coolship.toml` was found in this directory or above it. Run `coolship link` to bind an existing Coolify application, or `coolship init` to create one. See [Project binding](/docs/concepts/project-binding).
+No binding was found in this directory or above it. Run `coolship link` to bind an existing Coolify application, or `coolship init` to create one. See [Project binding](/docs/concepts/project-binding).
 
 ### target_not_selected
 

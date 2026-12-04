@@ -43,7 +43,7 @@ func TestSaveCreatesMergesAndKeepsUnknownFields(t *testing.T) {
 		t.Fatalf("defaults after second save: %+v", instances)
 	}
 	// Re-saving an existing name replaces its token; --default moves the default.
-	if _, err := Save(path, Stored{Name: "work", URL: "https://work.example.com", Token: "tok-3"}, true); err != nil {
+	if _, err := Save(path, Stored{Name: "work", URL: "https://work.example.com", Token: "tok-3", Replace: true}, true); err != nil {
 		t.Fatal(err)
 	}
 	instances, _ = load(path)
@@ -72,5 +72,38 @@ func TestSaveRefusesUnparseableFile(t *testing.T) {
 	os.WriteFile(path, []byte("not json"), 0o600)
 	if _, err := Save(path, Stored{Name: "x", URL: "https://x.example.com", Token: "t"}, false); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("unparseable file overwritten: %v", err)
+	}
+}
+
+func TestSaveUnchangedContextDoesNotRewriteOrMoveDefault(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	initial := []byte("{\"unknown\":123456789012345678901, \"instances\":[{\"name\":\"home\",\"fqdn\":\"https://Coolify.example.com/\",\"token\":\"test-token\",\"default\":false}]}\n")
+	if err := os.WriteFile(path, initial, 0o400); err != nil {
+		t.Fatal(err)
+	}
+	instance := Stored{Name: "home", URL: "https://coolify.example.com", Token: "test-token"}
+	if _, err := Save(path, instance, false); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || string(data) != string(initial) {
+		t.Fatalf("unchanged credentials were rewritten: %v", err)
+	}
+	if _, err := Save(path, Stored{Name: "home", URL: "https://other.example.com", Token: "new-token"}, false); !errors.Is(err, ErrContextExists) {
+		t.Fatalf("unapproved replacement: %v", err)
+	}
+	if _, err := Save(path, instance, true); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(path)
+	if err != nil || info.Mode().Perm() != 0o400 {
+		t.Fatalf("permissions changed: %v (%v)", info, err)
+	}
+	data, err = os.ReadFile(path)
+	if err != nil || !strings.Contains(string(data), "123456789012345678901") {
+		t.Fatalf("unknown field changed: %v", err)
+	}
+	if report := Inspect(Options{ConfigPath: path}); report.Default != "home" {
+		t.Fatalf("default wasn't selected: %+v", report)
 	}
 }

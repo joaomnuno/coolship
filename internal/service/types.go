@@ -249,16 +249,19 @@ type LoginOptions struct {
 	URL        string
 	Token      string `json:"-"`
 	Default    bool
+	Replace    bool
 }
 
 type LoginResult struct {
-	Name     string `json:"name"`
-	URL      string `json:"url"`
-	Path     string `json:"path"`
-	Default  bool   `json:"default"`
-	Server   string `json:"server"`
-	Team     string `json:"team"`
-	Replaced bool   `json:"replaced"`
+	Name           string `json:"name"`
+	URL            string `json:"url"`
+	Path           string `json:"path"`
+	Default        bool   `json:"default"`
+	Server         string `json:"server"`
+	Team           string `json:"team"`
+	Replaced       bool   `json:"replaced"`
+	Unchanged      bool   `json:"unchanged,omitempty"`
+	DefaultChanged bool   `json:"default_changed,omitempty"`
 }
 
 // SavedContext is one context the Coolify CLI configuration holds, without
@@ -303,15 +306,15 @@ type OpenResult struct {
 type UnlinkOptions struct {
 	Options
 	Yes bool
+	All bool
 }
 
-// UnlinkPlan is what unlink deletes. Binding is the single [project] form;
-// Targets lists every [apps.<name>] table of the named form, all of which go
-// with the file.
+// UnlinkPlan describes the bindings that will be removed.
 type UnlinkPlan struct {
 	Path    string         `json:"path"`
 	Binding config.Binding `json:"binding"`
 	Targets []UnlinkTarget `json:"targets,omitempty"`
+	All     bool           `json:"all"`
 }
 
 // UnlinkTarget is one named binding an unlink removes.
@@ -323,7 +326,9 @@ type UnlinkTarget struct {
 type ConfirmUnlink func(context.Context, UnlinkPlan) (bool, error)
 
 type UnlinkResult struct {
-	Path string `json:"path"`
+	Path    string   `json:"path"`
+	Targets []string `json:"targets,omitempty"`
+	All     bool     `json:"all,omitempty"`
 }
 
 // CompletionTarget is one named target a shell can offer for a target
@@ -374,6 +379,7 @@ type DeleteResult struct {
 // ConfigResult is the effective local configuration for one invocation. It is
 // computed without network access and never contains a token.
 type ConfigResult struct {
+	BindingStatus    string             `json:"binding_status,omitempty"`
 	ConfigPath       string             `json:"config_path"`
 	ConfigRoot       string             `json:"config_root"`
 	GitRoot          string             `json:"git_root,omitempty"`

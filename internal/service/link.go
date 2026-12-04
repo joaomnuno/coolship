@@ -22,7 +22,12 @@ func (a *App) Link(ctx context.Context, options LinkOptions, selectChoice Select
 	if err != nil {
 		return LinkResult{}, input(err)
 	}
-	authOptions, credentials, err := a.selectCredentials(ctx, options.Options, p.Config.Project.Context, selectChoice)
+	current := currentBinding(p.Config, options.Target)
+	boundContext := current.Context
+	if boundContext == "" {
+		boundContext = p.Config.Project.Context
+	}
+	authOptions, credentials, err := a.selectCredentials(ctx, options.Options, boundContext, selectChoice)
 	if err != nil {
 		return LinkResult{}, err
 	}
@@ -34,7 +39,6 @@ func (a *App) Link(ctx context.Context, options LinkOptions, selectChoice Select
 	if err != nil {
 		return LinkResult{}, err
 	}
-	current := currentBinding(p.Config, options.Target)
 	if !sameInstance(current, p.Config.Project.Context, authOptions, credentials) {
 		// Names such as production or web recur across instances; a binding
 		// for another instance names nothing on this one.
@@ -242,11 +246,11 @@ type bindingOutcome struct {
 }
 
 // proposedRoot is the root a binding gets without an explicit one: the
-// existing [project] root when that form is kept, else the default rule.
+// existing target root when it is already bound, else the default rule.
 func proposedRoot(p project.Project, target, explicit string) string {
 	root := explicit
-	if root == "" && target == "" && !p.Config.Named() {
-		root = p.Config.Project.Root
+	if root == "" {
+		root = currentBinding(p.Config, target).Root
 	}
 	if root == "" {
 		root = project.DefaultRoot(p, target)
@@ -289,7 +293,7 @@ func (a *App) writeBinding(ctx context.Context, p project.Project, backend Backe
 	resolved := project.Context{Project: candidate, Target: target, InstanceName: request.credentials.Name, InstanceURL: request.credentials.URL,
 		RemoteProject: verified.Project, Environment: verified.Environment, Application: verified.Application}
 	plan := LinkPlan{Path: p.ConfigPath, Target: targetInfo(resolved), Replacing: proposal.Review,
-		Converting: p.Exists && p.Config.Named() != proposal.Config.Named()}
+		Converting: project.Linked(p, request.target) && p.Config.Named() != proposal.Config.Named()}
 	replace := request.replace
 	if plan.Replacing && !replace {
 		if confirm == nil {

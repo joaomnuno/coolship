@@ -79,7 +79,7 @@ func TestConfirmDeleteNamesKeptVolumesAndTheBindingItAlsoDeletes(t *testing.T) {
 	if !strings.Contains(text, "Volumes:     kept on the server") {
 		t.Fatalf("kept volumes are not stated:\n%s", text)
 	}
-	if !strings.Contains(text, "Binding:     /p/coolship.toml is deleted too") {
+	if !strings.Contains(text, "Binding:     Selected binding in /p/coolship.toml is removed too") {
 		t.Fatalf("the binding it also deletes is not stated:\n%s", text)
 	}
 }

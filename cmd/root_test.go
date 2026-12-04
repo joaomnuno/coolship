@@ -1144,7 +1144,7 @@ func TestLoginChecksTheURLBeforeTheTokenAndNamesTheFlags(t *testing.T) {
 	}
 	// Without --url nothing can be asked, so the flags are named.
 	_, _, err = execute(t, app, "login", "--token-stdin")
-	if !errors.Is(err, service.ErrInput) || !strings.Contains(err.Error(), "--url") || !strings.Contains(err.Error(), "--name") {
+	if !errors.Is(err, service.ErrInput) || !strings.Contains(err.Error(), "--url") {
 		t.Fatalf("no url: %v", err)
 	}
 	run := func(in string, interactive bool, args ...string) (string, error) {
@@ -1154,8 +1154,8 @@ func TestLoginChecksTheURLBeforeTheTokenAndNamesTheFlags(t *testing.T) {
 		err := root.ExecuteContext(context.Background())
 		return diagnostic.String(), err
 	}
-	if _, err := run("tok\n", false, "login", "--url", "https://coolify.example.com", "--token-stdin"); !errors.Is(err, service.ErrInput) || !strings.Contains(err.Error(), "--name") || !strings.Contains(err.Error(), "--context") {
-		t.Fatalf("no name: %v", err)
+	if _, err := run("tok\n", false, "login", "--url", "https://coolify.example.com", "--token-stdin"); err != nil || seen.Name != "coolify" {
+		t.Fatalf("derived name: %+v (%v)", seen, err)
 	}
 	// The global --context names the instance being saved when --name is absent.
 	if _, err := run("tok\n", false, "login", "--url", "https://coolify.example.com/", "--context", "lab", "--token-stdin"); err != nil || seen.Name != "lab" || seen.URL != "https://coolify.example.com" || seen.Token != "tok" {
@@ -1201,7 +1201,7 @@ func TestUnlinkPromptListsEveryTargetItRemoves(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := diagnostic.String()
-	for _, want := range []string{"Delete /p/coolship.toml?", "Every target in it is removed (2):", "  api: Personal / production / backend\n", "  web: Personal / production / frontend\n", "The remote application is not affected."} {
+	for _, want := range []string{"Remove bindings from /p/coolship.toml?", "Targets to remove (2):", "  api: Personal / production / backend\n", "  web: Personal / production / frontend\n", "The remote application is not affected."} {
 		if !strings.Contains(text, want) {
 			t.Errorf("prompt lacks %q: %q", want, text)
 		}

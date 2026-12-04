@@ -47,7 +47,7 @@ func Keys() []Key {
 		{Name: "build_logs", Kind: KindOptionalBool, Allowed: []string{Auto, "true", "false"}, Default: Auto,
 			Description: "Stream build logs during a deployment; auto follows the verbosity"},
 		{Name: "color", Kind: KindString, Allowed: slices.Clone(colors), Default: ColorAuto,
-			Description: "Styled output; auto colors a terminal and never a pipe"},
+			Description: "Styled output: auto follows each stream, always includes pipes, and never disables styling"},
 		{Name: "hints", Kind: KindBool, Allowed: []string{"true", "false"}, Default: "true",
 			Description: "Next-step hints, the questions after them, and offers to fix a failed command"},
 		{Name: "update_check", Kind: KindBool, Allowed: []string{"true", "false"}, Default: "true",

@@ -62,20 +62,21 @@ func RunLoginForm(ctx context.Context, streams Streams, actions LoginActions, pr
 
 // loginForm is the state the login questions fill in.
 type loginForm struct {
-	actions    LoginActions
-	options    service.LoginOptions
-	presetURL  bool
-	presetName bool
-	saved      []service.SavedContext
-	cloud      bool
-	sameURL    []service.SavedContext // saved contexts with the checked URL
-	replace    string                 // the context whose token is replaced
-	check      service.LoginCheck
-	result     service.LoginResult
+	actions       LoginActions
+	options       service.LoginOptions
+	presetURL     bool
+	presetName    bool
+	presetReplace bool
+	saved         []service.SavedContext
+	cloud         bool
+	sameURL       []service.SavedContext // saved contexts with the checked URL
+	replace       string                 // the context whose token is replaced
+	check         service.LoginCheck
+	result        service.LoginResult
 }
 
 func newLoginForm(actions LoginActions, preset service.LoginOptions) *loginForm {
-	return &loginForm{actions: actions, options: preset, presetURL: preset.URL != "", presetName: preset.Name != "",
+	return &loginForm{actions: actions, options: preset, presetURL: preset.URL != "", presetName: preset.Name != "", presetReplace: preset.Replace,
 		saved: actions.SavedContexts(preset.ConfigPath)}
 }
 
@@ -170,14 +171,17 @@ func (f *loginForm) stages() []flowStage {
 				f.replace = strings.TrimPrefix(value, replacePrefix)
 				if value == choiceNewName {
 					f.replace = ""
+					f.options.Replace = f.presetReplace
 					return "new name"
 				}
 				f.options.Name = f.replace
+				f.options.Replace = true
 				return f.replace + " (new token)"
 			},
 			skip: func() (string, bool) {
 				if f.presetName || len(f.sameURL) == 0 {
 					f.replace = ""
+					f.options.Replace = f.presetReplace
 					return "", true
 				}
 				return "", false
@@ -186,7 +190,7 @@ func (f *loginForm) stages() []flowStage {
 			note: func() []string {
 				return []string{"What Coolship and coolify-cli call this instance on this machine."}
 			},
-			initial: func() string { return service.SuggestContextName(f.options.URL, f.saved) },
+			initial: func() string { return service.SuggestNewContextName(f.options.URL, f.saved) },
 			validate: func(value string) error {
 				switch {
 				case value == "":
@@ -244,6 +248,9 @@ func (f *loginForm) stages() []flowStage {
 			},
 			accept: func(result any) string {
 				f.result = result.(service.LoginResult)
+				if f.result.Unchanged {
+					return "Already saved"
+				}
 				return f.result.Path
 			}},
 	}

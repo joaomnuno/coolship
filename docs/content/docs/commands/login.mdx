@@ -59,9 +59,9 @@ At `--verbose` or `--debug`, with `--format json`, or when input is interactive 
 
 ## Without a terminal
 
-Pass `--url` and `--name` (or `--context`) and pipe the token on stdin with `--token-stdin`. The same checks run in the same order, and a failure exits with its [error code](/docs/platform/errors) instead of asking again. For Coolify Cloud, pass `--url https://app.coolify.io`. The token is never accepted as a flag, so it stays out of shell history and process listings. Create a token in Coolify under *Keys & Tokens* with the read, write, and deploy abilities.
+Pass `--url` and pipe the token on stdin with `--token-stdin`. The context name comes from the URL unless you supply `--name` or `--context`. The same checks run in the same order, and a failure exits with its [error code](/docs/platform/errors) instead of asking again. For Coolify Cloud, pass `--url https://app.coolify.io`. The token is never accepted as a flag, so it stays out of shell history and process listings. Create a token in Coolify under *Keys & Tokens* with the read, write, and deploy abilities.
 
-A URL and token that a saved context already holds are refused with [`already_saved`](/docs/platform/errors#already_saved), exiting `2`; nothing needed saving. The exception is `--default` with that context's own name while another context is the default: the login is saved again and becomes the default. The same URL with another token is saved under the name you pass.
+An unchanged login verifies the token and reuses the saved context. If another name holds the same URL and token, [`already_saved`](/docs/platform/errors#already_saved) names that context. `--default` selects the named context as the default. Use `--replace` to change an existing context’s URL or token.
 
 ## Flags
 
@@ -71,6 +71,7 @@ A URL and token that a saved context already holds are refused with [`already_sa
 | `--name NAME`   | Context name (default: `--context`, or derived from the URL's host). |
 | `--token-stdin` | Read the API token from stdin.                                   |
 | `--default`     | Make this the default context.                                   |
+| `--replace`     | Change an existing context’s URL or token.                        |
 
 `--coolify-config PATH` (global) writes to an explicit file instead of the default one.
 

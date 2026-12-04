@@ -24,7 +24,7 @@ var (
 	// valid configuration: an unknown name, a name given to the single
 	// [project] form, or a directory no target (or several) owns.
 	ErrTargetSelection     = errors.New("target cannot be selected")
-	ErrConflict            = errors.New("project configuration changed; review and retry linking")
+	ErrConflict            = errors.New("project configuration changed; review and retry")
 	ErrReplacementRequired = errors.New("binding already exists; use --replace to authorize replacement")
 )
 
@@ -67,7 +67,7 @@ type Context struct {
 // contains the working directory. Equal roots or no containing root require
 // an explicit name rather than a guess.
 func Select(value Project, targetName, environmentOverride string) (Target, error) {
-	if !value.Exists {
+	if !value.Exists || !value.Config.Named() && !value.Config.Project.IsSet() {
 		return Target{}, ErrNotLinked
 	}
 	if err := config.Validate(value.Config); err != nil {

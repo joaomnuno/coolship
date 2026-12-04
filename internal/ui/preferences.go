@@ -148,6 +148,8 @@ func preferencesHeader(input PreferencesForm, style palette) string {
 	binding := ""
 	if input.ConfigError != nil {
 		binding = "none (" + input.ConfigError.Error() + ")"
+	} else if result.BindingStatus != "" {
+		binding = result.BindingStatus
 	} else {
 		b := result.Binding
 		binding = b.Project + " / " + b.Environment + " / " + b.Application
@@ -172,6 +174,9 @@ func preferencesHeader(input PreferencesForm, style palette) string {
 		file += " (absent; saving creates it)"
 	}
 	rows = append(rows, [2]string{"Preferences", file})
+	for _, warning := range result.Warnings {
+		rows = append(rows, [2]string{"Warning", warning})
+	}
 	var lines []string
 	for _, row := range rows {
 		if row[1] == "" {
