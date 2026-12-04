@@ -758,6 +758,25 @@ func TestDoctorExitCodeFollowsFailures(t *testing.T) {
 	}
 }
 
+func TestNoInputDisablesPromptsWithoutChangingJSON(t *testing.T) {
+	app := fakeApplication{unlink: func(ctx context.Context, options service.UnlinkOptions, confirm service.ConfirmUnlink) (service.UnlinkResult, error) {
+		if !options.Yes {
+			if _, err := confirm(ctx, service.UnlinkPlan{}); err != nil {
+				return service.UnlinkResult{}, err
+			}
+		}
+		return service.UnlinkResult{Path: "/p/coolship.toml"}, nil
+	}}
+	out, diagnostic, err := executeInteractive(t, app, "y\n", "--no-input", "unlink", "--format", "json")
+	if !errors.Is(err, service.ErrInput) || !strings.Contains(err.Error(), "--yes") || out != "" || diagnostic != "" {
+		t.Fatalf("no-input refusal: out=%q stderr=%q err=%v", out, diagnostic, err)
+	}
+	out, diagnostic, err = executeInteractive(t, app, "", "unlink", "--no-input", "-y", "--format", "json")
+	if err != nil || !json.Valid([]byte(out)) || diagnostic != "" {
+		t.Fatalf("explicit approval: out=%q stderr=%q err=%v", out, diagnostic, err)
+	}
+}
+
 func TestUnlinkAndConfigRender(t *testing.T) {
 	app := fakeApplication{
 		unlink: func(_ context.Context, options service.UnlinkOptions, confirm service.ConfirmUnlink) (service.UnlinkResult, error) {

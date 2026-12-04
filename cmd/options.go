@@ -14,7 +14,8 @@ import (
 
 type commandOptions struct {
 	service.Options
-	format string
+	format  string
+	noInput bool
 	// verbosity is resolved once, before any command runs.
 	verbosity ui.Verbosity
 	// noHints is the hints = false preference; every next-step hint goes
@@ -31,7 +32,7 @@ type commandOptions struct {
 // hintsShown reports whether next-step hints and the questions after them
 // reach a person: hints on, human output, and interactive streams.
 func (o *commandOptions) hintsShown(streams ui.Streams) bool {
-	return !o.noHints && o.format == "human" && streams.Interactive
+	return !o.noHints && o.format == "human" && streams.CanPrompt()
 }
 
 // globalArgs repeats the global flags this run was given, so a follow-up
@@ -66,6 +67,10 @@ func (o *commandOptions) hint(streams ui.Streams, text string) {
 		return
 	}
 	ui.Hint(streams, o.format, text)
+}
+
+func approvalFlag(command *cobra.Command, approved *bool) {
+	command.Flags().BoolVarP(approved, "yes", "y", false, "Approve this action without prompting")
 }
 
 func noArgs(command *cobra.Command, args []string) error {

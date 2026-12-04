@@ -66,7 +66,7 @@ and secret values also need sensitive read.`,
 				}
 				return renderer.LoginAfterForm(result)
 			}
-			if !streams.Interactive {
+			if !streams.CanPrompt() {
 				return loginWithoutPrompts(ctx, app, login, tokenStdin, streams, renderer)
 			}
 			result, err := loginLineByLine(ctx, app, login, tokenStdin, streams)

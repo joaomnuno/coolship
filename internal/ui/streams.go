@@ -27,13 +27,20 @@ type Streams struct {
 	Out         io.Writer
 	Err         io.Writer
 	Interactive bool
-	ColorOut    bool
-	ColorErr    bool
-	OutTerminal bool
-	ErrTerminal bool
-	Width       int
-	Trace       *Trace
-	Block       *Block
+	// InputDisabled is the current command's explicit prompt override.
+	InputDisabled func() bool
+	ColorOut      bool
+	ColorErr      bool
+	OutTerminal   bool
+	ErrTerminal   bool
+	Width         int
+	Trace         *Trace
+	Block         *Block
+}
+
+// CanPrompt reports whether a command may ask for input.
+func (s Streams) CanPrompt() bool {
+	return s.Interactive && (s.InputDisabled == nil || !s.InputDisabled())
 }
 
 // level is the verbosity in effect for these streams.

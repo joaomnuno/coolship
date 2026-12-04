@@ -86,7 +86,7 @@ is still accepted. Confirm the cancellation or pass --yes.`,
 			return ui.NewRenderer(streams, options.format).Cancel(result)
 		},
 	}
-	command.Flags().BoolVarP(&cancel.Yes, "yes", "y", false, "Cancel without confirmation")
+	approvalFlag(command, &cancel.Yes)
 	return command
 }
 

@@ -28,7 +28,7 @@ The URL is always printed on stdout. When stdin is not a terminal, or with
 			if err := ui.NewRenderer(streams, options.format).Open(result); err != nil {
 				return err
 			}
-			if printOnly || openBrowser == nil || !streams.Interactive {
+			if printOnly || openBrowser == nil || !streams.CanPrompt() {
 				return nil
 			}
 			if err := openBrowser(result.URL); err != nil {

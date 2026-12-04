@@ -41,7 +41,7 @@ func (p *Prompter) Select(ctx context.Context, kind string, choices []service.Ch
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	if !p.streams.Interactive {
+	if !p.streams.CanPrompt() {
 		return "", &service.InputError{Err: fmt.Errorf("select %s explicitly with %s when input is noninteractive", singleLine(kind), selectionFlags(kind))}
 	}
 	if len(choices) == 0 {
@@ -87,12 +87,12 @@ func (p *Prompter) Confirm(ctx context.Context, plan service.LinkPlan) (bool, er
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	if !p.streams.Interactive {
-		return false, &service.InputError{Err: errors.New("replacing existing configuration requires --replace when input is noninteractive")}
+	if !p.streams.CanPrompt() {
+		return false, &service.InputError{Err: errors.New("replacing existing configuration requires --replace or --yes when input is noninteractive")}
 	}
-	note := "Existing comments and unrelated configuration will be replaced."
+	note := "Sibling bindings and TOML comments are preserved."
 	if plan.Converting {
-		note = "The file changes form; bindings in the other form are dropped. " + note
+		note = "The file changes form and drops the bindings in the other form. TOML comments are preserved."
 	}
 	if err := p.block.println(p.streams.Err, fmt.Sprintf("%s\nNew binding: %s / %s / %s on %s\n%s",
 		p.question("Replace configuration in "+singleLine(plan.Path)+"?"),
@@ -100,32 +100,29 @@ func (p *Prompter) Confirm(ctx context.Context, plan service.LinkPlan) (bool, er
 		singleLine(plan.Target.Application), singleLine(plan.Target.Instance), note)); err != nil {
 		return false, err
 	}
-	if _, err := fmt.Fprint(p.streams.Err, p.block.prompt(p.question("Confirm [y/N]:")+" ")); err != nil {
-		return false, err
-	}
-	answer, err := p.readLine(ctx)
-	if err != nil {
-		return false, err
-	}
-	return strings.EqualFold(answer, "y") || strings.EqualFold(answer, "yes"), nil
+	return p.confirmAnswer(ctx, "Confirm [y/N]:", false)
 }
 
 // YesNo asks a question whose Enter answer is the default, shown as [Y/n] or
 // [y/N]. An answer that is neither yes nor no asks again. Noninteractive
 // input answers no without asking; end of input cancels.
 func (p *Prompter) YesNo(ctx context.Context, question string, defaultYes bool) (bool, error) {
-	if err := ctx.Err(); err != nil {
-		return false, err
-	}
-	if !p.streams.Interactive {
-		return false, nil
-	}
 	choices := "[y/N]"
 	if defaultYes {
 		choices = "[Y/n]"
 	}
+	return p.confirmAnswer(ctx, singleLine(question)+" "+choices, defaultYes)
+}
+
+func (p *Prompter) confirmAnswer(ctx context.Context, prompt string, defaultYes bool) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	if !p.streams.CanPrompt() {
+		return false, nil
+	}
 	for {
-		if _, err := fmt.Fprint(p.streams.Err, p.block.prompt(p.question(singleLine(question)+" "+choices)+" ")); err != nil {
+		if _, err := fmt.Fprint(p.streams.Err, p.block.prompt(p.question(prompt)+" ")); err != nil {
 			return false, err
 		}
 		answer, err := p.readLine(ctx)
@@ -206,7 +203,7 @@ func (p *Prompter) ConfirmUnlink(ctx context.Context, plan service.UnlinkPlan) (
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	if !p.streams.Interactive {
+	if !p.streams.CanPrompt() {
 		return false, &service.InputError{Err: errors.New("unlinking requires --yes when input is noninteractive")}
 	}
 	if _, err := fmt.Fprintln(p.streams.Err, p.question("Remove bindings from "+singleLine(plan.Path)+"?")); err != nil {
@@ -228,14 +225,10 @@ func (p *Prompter) ConfirmUnlink(ctx context.Context, plan service.UnlinkPlan) (
 			}
 		}
 	}
-	if _, err := fmt.Fprint(p.streams.Err, "The remote application is not affected.\n"+p.question("Confirm [y/N]:")+" "); err != nil {
+	if _, err := fmt.Fprint(p.streams.Err, "The remote application is not affected.\n"); err != nil {
 		return false, err
 	}
-	answer, err := p.readLine(ctx)
-	if err != nil {
-		return false, err
-	}
-	return strings.EqualFold(answer, "y") || strings.EqualFold(answer, "yes"), nil
+	return p.confirmAnswer(ctx, "Confirm [y/N]:", false)
 }
 
 // ConfirmPush shows the plan with keys only; values stay off the terminal.
@@ -243,7 +236,7 @@ func (p *Prompter) ConfirmPush(ctx context.Context, plan service.EnvPushPlan) (b
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	if !p.streams.Interactive {
+	if !p.streams.CanPrompt() {
 		return false, &service.InputError{Err: errors.New("pushing variables requires --yes when input is noninteractive")}
 	}
 	if _, err := fmt.Fprintln(p.streams.Err, p.question(fmt.Sprintf("Push %s variables of %s from %s?", plan.Scope, singleLine(plan.Target.Application), singleLine(plan.File)))); err != nil {
@@ -270,14 +263,7 @@ func (p *Prompter) ConfirmPush(ctx context.Context, plan service.EnvPushPlan) (b
 			return false, err
 		}
 	}
-	if _, err := fmt.Fprint(p.streams.Err, p.question("Confirm [y/N]:")+" "); err != nil {
-		return false, err
-	}
-	answer, err := p.readLine(ctx)
-	if err != nil {
-		return false, err
-	}
-	return strings.EqualFold(answer, "y") || strings.EqualFold(answer, "yes"), nil
+	return p.confirmAnswer(ctx, "Confirm [y/N]:", false)
 }
 
 // ConfirmInit shows everything init is about to create and write, with any
@@ -292,7 +278,7 @@ func (p *Prompter) ConfirmInit(ctx context.Context, plan service.InitPlan) (bool
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	if !p.streams.Interactive {
+	if !p.streams.CanPrompt() {
 		return false, &service.InputError{Err: errors.New("creating an application requires --yes when input is noninteractive")}
 	}
 	project := singleLine(plan.Project)
@@ -387,14 +373,7 @@ func (p *Prompter) ConfirmInit(ctx context.Context, plan service.InitPlan) (bool
 			return false, err
 		}
 	}
-	if _, err := fmt.Fprint(p.streams.Err, p.block.prompt(p.question("Confirm [y/N]:")+" ")); err != nil {
-		return false, err
-	}
-	answer, err := p.readLine(ctx)
-	if err != nil {
-		return false, err
-	}
-	return strings.EqualFold(answer, "y") || strings.EqualFold(answer, "yes"), nil
+	return p.confirmAnswer(ctx, "Confirm [y/N]:", false)
 }
 
 // ConfirmStop names the application and its environment, since stopping
@@ -403,7 +382,7 @@ func (p *Prompter) ConfirmStop(ctx context.Context, plan service.StopPlan) (bool
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	if !p.streams.Interactive {
+	if !p.streams.CanPrompt() {
 		return false, &service.InputError{Err: errors.New("stopping the application requires --yes when input is noninteractive")}
 	}
 	return p.confirmLifecycle(ctx, "Stop "+singleLine(plan.Target.Application)+" in "+singleLine(plan.Target.Environment)+"?", plan.Target, plan.Status,
@@ -415,7 +394,7 @@ func (p *Prompter) ConfirmRestart(ctx context.Context, plan service.RestartPlan)
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	if !p.streams.Interactive {
+	if !p.streams.CanPrompt() {
 		return false, &service.InputError{Err: errors.New("restarting the application requires --yes when input is noninteractive")}
 	}
 	return p.confirmLifecycle(ctx, "Restart "+singleLine(plan.Target.Application)+" in "+singleLine(plan.Target.Environment)+"?", plan.Target, plan.Status,
@@ -429,16 +408,12 @@ func (p *Prompter) confirmLifecycle(ctx context.Context, question string, target
 	}
 	// Confirmations follow the stderr rule of the progress lines.
 	namesOnly := p.streams.ErrTerminal && p.streams.level() == VerbosityNormal
-	if _, err := fmt.Fprintf(p.streams.Err, "%s\n  Application: %s\n  Environment: %s\n  Project:     %s\n  Status:      %s\n%s\n%s ",
+	if _, err := fmt.Fprintf(p.streams.Err, "%s\n  Application: %s\n  Environment: %s\n  Project:     %s\n  Status:      %s\n%s\n",
 		p.question(question), named(target.Application, target.ApplicationUUID, namesOnly), environment,
-		singleLine(target.Project), applicationState(p.style, p.streams.ErrTerminal, status), note, p.question("Confirm [y/N]:")); err != nil {
+		singleLine(target.Project), applicationState(p.style, p.streams.ErrTerminal, status), note); err != nil {
 		return false, err
 	}
-	answer, err := p.readLine(ctx)
-	if err != nil {
-		return false, err
-	}
-	return strings.EqualFold(answer, "y") || strings.EqualFold(answer, "yes"), nil
+	return p.confirmAnswer(ctx, "Confirm [y/N]:", false)
 }
 
 // ConfirmDelete shows everything the deletion takes with it. Deletion is the
@@ -449,7 +424,7 @@ func (p *Prompter) ConfirmDelete(ctx context.Context, plan service.DeletePlan) (
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	if !p.streams.Interactive {
+	if !p.streams.CanPrompt() {
 		return false, &service.InputError{Err: errors.New("deleting the application requires --yes when input is noninteractive")}
 	}
 	environment := singleLine(plan.Target.Environment)
@@ -488,14 +463,10 @@ func (p *Prompter) ConfirmDelete(ctx context.Context, plan service.DeletePlan) (
 			return false, err
 		}
 	}
-	if _, err := fmt.Fprintf(p.streams.Err, "This cannot be undone.\n%s ", p.question("Confirm [y/N]:")); err != nil {
+	if _, err := fmt.Fprintln(p.streams.Err, "This cannot be undone."); err != nil {
 		return false, err
 	}
-	answer, err := p.readLine(ctx)
-	if err != nil {
-		return false, err
-	}
-	return strings.EqualFold(answer, "y") || strings.EqualFold(answer, "yes"), nil
+	return p.confirmAnswer(ctx, "Confirm [y/N]:", false)
 }
 
 // ConfirmCancel shows the deployment that is about to be cancelled.
@@ -503,7 +474,7 @@ func (p *Prompter) ConfirmCancel(ctx context.Context, plan service.CancelPlan) (
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	if !p.streams.Interactive {
+	if !p.streams.CanPrompt() {
 		return false, &service.InputError{Err: errors.New("cancelling a deployment requires --yes when input is noninteractive")}
 	}
 	d := plan.Deployment
@@ -516,17 +487,13 @@ func (p *Prompter) ConfirmCancel(ctx context.Context, plan service.CancelPlan) (
 	}
 	namesOnly := p.streams.ErrTerminal && p.streams.level() == VerbosityNormal
 	id := deploymentLabel(d.UUID, namesOnly)
-	if _, err := fmt.Fprintf(p.streams.Err, "%s\n  Deployment:  %s (%s)\n  Application: %s\n  Environment: %s\n%s ",
+	if _, err := fmt.Fprintf(p.streams.Err, "%s\n  Deployment:  %s (%s)\n  Application: %s\n  Environment: %s\n",
 		p.question("Cancel deployment "+id+" of "+singleLine(plan.Target.Application)+"?"),
 		id, detail, named(plan.Target.Application, plan.Target.ApplicationUUID, namesOnly),
-		singleLine(plan.Target.Environment), p.question("Confirm [y/N]:")); err != nil {
+		singleLine(plan.Target.Environment)); err != nil {
 		return false, err
 	}
-	answer, err := p.readLine(ctx)
-	if err != nil {
-		return false, err
-	}
-	return strings.EqualFold(answer, "y") || strings.EqualFold(answer, "yes"), nil
+	return p.confirmAnswer(ctx, "Confirm [y/N]:", false)
 }
 
 // ConfirmDomain shows the replacement before the server is changed.
@@ -534,23 +501,19 @@ func (p *Prompter) ConfirmDomain(ctx context.Context, plan service.DomainPlan) (
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	if !p.streams.Interactive {
+	if !p.streams.CanPrompt() {
 		return false, &service.InputError{Err: errors.New("changing domains requires --yes when input is noninteractive")}
 	}
 	current := domainList(plan.Current, plan.CurrentServices)
 	if current == "" {
 		current = "(none)"
 	}
-	if _, err := fmt.Fprintf(p.streams.Err, "%s\n  from: %s\n  to:   %s\n%s ",
+	if _, err := fmt.Fprintf(p.streams.Err, "%s\n  from: %s\n  to:   %s\n",
 		p.question("Change domains of "+singleLine(plan.Target.Application)+"?"),
-		singleLine(current), singleLine(domainList(plan.Domains, plan.Services)), p.question("Confirm [y/N]:")); err != nil {
+		singleLine(current), singleLine(domainList(plan.Domains, plan.Services))); err != nil {
 		return false, err
 	}
-	answer, err := p.readLine(ctx)
-	if err != nil {
-		return false, err
-	}
-	return strings.EqualFold(answer, "y") || strings.EqualFold(answer, "yes"), nil
+	return p.confirmAnswer(ctx, "Confirm [y/N]:", false)
 }
 
 // repositoryLabel is a remote as a person names it: the host and the path,

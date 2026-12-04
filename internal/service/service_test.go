@@ -1022,6 +1022,15 @@ func TestLinkUsesTheSingleDefaultInstanceWithoutAsking(t *testing.T) {
 	}
 }
 
+func TestLinkNoInputRequiresExplicitApplication(t *testing.T) {
+	app, credentials, _ := testApp(newBackend())
+	opts := LinkOptions{Options: Options{CWD: unlinkedDirectory(t), Environment: "production"}, Project: "Personal", NoInput: true}
+	_, err := app.Link(context.Background(), opts, nil, nil)
+	if !errors.Is(err, ErrInput) || !strings.Contains(err.Error(), "--application or --application-uuid") || *credentials != 0 {
+		t.Fatalf("missing application: err=%v, credential reads=%d", err, *credentials)
+	}
+}
+
 func TestUnlinkPlanListsEveryNamedTarget(t *testing.T) {
 	dir := unlinkedDirectory(t)
 	data, err := config.Marshal(config.Config{Version: 1, Apps: map[string]config.Binding{

@@ -408,7 +408,7 @@ Log follow initially polls bounded snapshots with timestamps. The service compar
 
 ## 8. Terminal output and error handling
 
-Inject stdin, stdout, stderr, and terminal capabilities. Human results and requested log data go to stdout. Prompts, progress, diagnostics, and debug information go to stderr. Disable animation on streams without a terminal. Resolve color independently for each stream using the saved preference, terminal detection, and overrides. Noninteractive execution must return promptly when input is missing.
+Inject stdin, stdout, stderr, and terminal capabilities. Human results and requested log data go to stdout. Prompts, progress, diagnostics, and debug information go to stderr. Disable animation on streams without a terminal. Resolve color independently for each stream using the saved preference, terminal detection, and overrides. Noninteractive execution must return promptly when input is missing. `--no-input` disables Coolship’s prompts, forms, and follow-up offers. `--yes` authorizes only the command’s action. Stop and restart still require confirmation or explicit approval.
 
 Use `--format json` for a stable finite result object. Long-running follow output uses newline-delimited JSON events, documented as a stream. JSON mode never mixes human progress into stdout. Render defined public results rather than serializing complete project contexts, credential structures, or raw API responses.
 

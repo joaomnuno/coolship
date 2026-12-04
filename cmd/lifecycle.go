@@ -49,7 +49,7 @@ stopped, including a crash loop shown as restarting or degraded.`,
 			return renderer.Stop(result)
 		},
 	}
-	command.Flags().BoolVarP(&stop.Yes, "yes", "y", false, "Stop without confirmation")
+	approvalFlag(command, &stop.Yes)
 	command.Flags().DurationVar(&stop.Timeout, "timeout", 2*time.Minute, "Maximum time to wait for the application to stop")
 	return command
 }
@@ -170,7 +170,7 @@ collapsed when normal, streamed with --verbose or --debug.`,
 			})
 		},
 	}
-	command.Flags().BoolVarP(&restart.Yes, "yes", "y", false, "Restart without confirmation")
+	approvalFlag(command, &restart.Yes)
 	command.Flags().BoolVar(&restart.NoWait, "no-wait", false, "Return after submission without observing completion")
 	command.Flags().DurationVar(&restart.Timeout, "timeout", 10*time.Minute, "Maximum time to wait for the restart to finish")
 	logs.register(command.Flags())

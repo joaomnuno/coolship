@@ -174,7 +174,7 @@ directory as its root, which becomes the application's base directory.`,
 	command.Flags().StringVar(&create.GitHubApp, "github-app", "", "Exact name of the GitHub App to clone through (implies --source github-app)")
 	command.Flags().StringVar(&create.DeployKey, "deploy-key", "", "Exact name of an existing Coolify key to clone with (implies --source deploy-key)")
 	command.Flags().StringVar(&create.CreateDeployKey, "create-deploy-key", "", "Create a key with this name, print its public half, and stop (implies --source deploy-key)")
-	command.Flags().BoolVarP(&create.Yes, "yes", "y", false, "Create without confirmation")
+	approvalFlag(command, &create.Yes)
 	command.Flags().BoolVar(&create.Deploy, "deploy", false, "Deploy after creating and wait for it")
 	command.Flags().DurationVar(&create.Timeout, "timeout", 10*time.Minute, "Maximum time to wait for the deployment with --deploy")
 	return command

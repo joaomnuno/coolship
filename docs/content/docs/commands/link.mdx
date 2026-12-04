@@ -65,7 +65,7 @@ Supplying selectors runs without prompts, which is what CI needs. Names are matc
 
 ## Behavior
 
-- Replacing a different existing binding requires confirmation, or `--replace` when noninteractive. Relinking preserves the existing root, `dev` command, sibling bindings, and TOML comments. Use `--root` to move the local application root.
+- Replacing a different existing binding requires confirmation, or `--yes` or `--replace` when noninteractive. Relinking preserves the existing root, `dev` command, sibling bindings, and TOML comments. Use `--root` to move the local application root.
 - Re-running `link` with the same result leaves the file, including its comments, untouched.
 - A change to the UUID pins alone, such as linking a file that has names only or refreshing a pin that no longer exists, is written without review.
 - In a monorepo, adding a target keeps the others; changing one, or converting between the single and named forms, requires review. See [Monorepos](/docs/guides/monorepos).

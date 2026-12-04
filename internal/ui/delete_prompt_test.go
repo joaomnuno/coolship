@@ -43,8 +43,8 @@ func TestConfirmDeleteShowsWhatGoesAndDefaultsToNo(t *testing.T) {
 		t.Fatalf("prompt names a binding it does not touch:\n%s", text)
 	}
 
-	// Anything but yes declines, so a stray keystroke cannot delete.
-	for _, answer := range []string{"\n", "n\n", "yes please\n", "Y es\n"} {
+	// A stray keystroke prompts again. Pressing Enter or answering no declines.
+	for _, answer := range []string{"\n", "n\n", "yes please\n\n", "Y es\nn\n"} {
 		diagnostic.Reset()
 		prompter = NewPrompter(Streams{In: strings.NewReader(answer), Err: &diagnostic, Interactive: true})
 		ok, err := prompter.ConfirmDelete(context.Background(), plan)
@@ -52,7 +52,7 @@ func TestConfirmDeleteShowsWhatGoesAndDefaultsToNo(t *testing.T) {
 			t.Fatalf("answer %q: ok=%v err=%v", answer, ok, err)
 		}
 	}
-	for _, answer := range []string{"y\n", "Y\n", "yes\n", "YES\n"} {
+	for _, answer := range []string{"y\n", "Y\n", "yes\n", "YES\n", "invalid\ny\n"} {
 		diagnostic.Reset()
 		prompter = NewPrompter(Streams{In: strings.NewReader(answer), Err: &diagnostic, Interactive: true})
 		ok, err := prompter.ConfirmDelete(context.Background(), plan)
