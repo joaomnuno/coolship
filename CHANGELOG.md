@@ -8,6 +8,7 @@ change command behavior; the changelog says when they do.
 ## [Unreleased]
 
 ### Added
+- Added read-only `--dry-run` plans to init, link, env push, domain set, and unlink.
 - Added `env --file -` to read dotenv from stdin for diff and push and write it to stdout for pull.
 - Added `--json` as an alias for `--format json`.
 - Added `--quiet` to suppress optional progress, hints, and update notices.

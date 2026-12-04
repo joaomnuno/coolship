@@ -136,7 +136,7 @@ func run() int {
 // run must not check: see update.Enabled, plus shell completion, whose stderr
 // is not read by a person. The cache sits next to the preferences file.
 func updateNotifier(prefs preferences.Report, version string, env func(string) string, stderrTerminal bool, args []string) *update.Notifier {
-	if boolFlag(args, "--quiet") {
+	if boolFlag(args, "--quiet") || boolFlag(args, "--dry-run") {
 		return nil
 	}
 	if len(args) > 0 && (args[0] == "completion" || strings.HasPrefix(args[0], "__complete")) {

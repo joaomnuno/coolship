@@ -51,7 +51,7 @@ func (a *App) DomainSet(ctx context.Context, options DomainSetOptions, confirm C
 	}
 	application := s.project.Application
 	current := applicationDomains(application)
-	plan := DomainPlan{Target: targetInfo(s.project), Current: urlsOf(current), Redirect: options.Redirect}
+	plan := DomainPlan{Target: targetInfo(s.project), Current: urlsOf(current), Redirect: options.Redirect, Force: options.Force}
 	update := models.DomainUpdate{Force: options.Force}
 	compose := application.IsCompose()
 	switch {
@@ -85,6 +85,9 @@ func (a *App) DomainSet(ctx context.Context, options DomainSetOptions, confirm C
 	// the domain, where the read does not show it.
 	if sameDomains(current, plan) && (options.Redirect == "" || compose) {
 		result.Warnings = append(result.Warnings, "Domains are already set as requested; nothing changed.")
+		return result, nil
+	}
+	if options.DryRun {
 		return result, nil
 	}
 	if !options.Yes {

@@ -51,12 +51,17 @@ on the next deployment.`,
 			if err != nil {
 				return err
 			}
-			return ui.NewRenderer(streams, options.format).DomainSet(result)
+			renderer := ui.NewRenderer(streams, options.format)
+			if set.DryRun {
+				return renderer.DryRun(result.Plan, result.Warnings)
+			}
+			return renderer.DomainSet(result)
 		},
 	}
 	setCommand.Flags().StringVar(&set.Redirect, "redirect", "", "Redirect policy: www, non-www, or both")
 	setCommand.Flags().BoolVar(&set.Force, "force", false, "Bypass Coolify's check that a domain is unused on the server")
 	approvalFlag(setCommand, &set.Yes)
+	dryRunFlag(setCommand, &set.DryRun)
 	group.AddCommand(setCommand)
 	return group
 }

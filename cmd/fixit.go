@@ -145,6 +145,9 @@ func (f *fixer) eligible() bool {
 	if f.command == nil || f.command == f.root || offline(f.command) {
 		return false
 	}
+	if dryRun, _ := f.command.Flags().GetBool("dry-run"); dryRun {
+		return false
+	}
 	return !slices.Contains(noFixCommands, strings.Fields(f.name())[0])
 }
 

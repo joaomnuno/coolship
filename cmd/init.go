@@ -121,7 +121,7 @@ directory as its root, which becomes the application's base directory.`,
 				return prompter.ConfirmInit(ctx, plan)
 			}
 			var result service.InitResult
-			if steps.Live() {
+			if !create.DryRun && steps.Live() {
 				result, err = initWithSteps(command.Context(), app, create, prompter.Select, confirm, steps, checklist.Event)
 			} else {
 				// Piped, JSON, and verbose runs keep their lines.
@@ -153,6 +153,9 @@ directory as its root, which becomes the application's base directory.`,
 			}
 			if err != nil {
 				return err
+			}
+			if create.DryRun {
+				return renderer.DryRun(result.Plan, result.Warnings)
 			}
 			if err := renderer.Init(result, confirmed); err != nil {
 				return err
@@ -198,6 +201,7 @@ directory as its root, which becomes the application's base directory.`,
 	command.Flags().StringVar(&create.DeployKey, "deploy-key", "", "Exact name of an existing Coolify key to clone with (implies --source deploy-key)")
 	command.Flags().StringVar(&create.CreateDeployKey, "create-deploy-key", "", "Create a key with this name, print its public half, and stop (implies --source deploy-key)")
 	approvalFlag(command, &create.Yes)
+	dryRunFlag(command, &create.DryRun)
 	command.Flags().BoolVar(&create.Deploy, "deploy", false, "Deploy after creating and wait for it")
 	logs.register(command.Flags())
 	command.Flags().DurationVar(&create.Timeout, "timeout", 10*time.Minute, "Maximum time to wait for the deployment with --deploy")
