@@ -264,7 +264,7 @@ func parseLine(lines []string, index int) (key, value string, consumed int, err 
 	}
 	key = strings.TrimSpace(trimmed[:equals])
 	if err := ValidateKey(key); err != nil {
-		return "", "", 0, err
+		return "", "", 0, errors.New("key must match [A-Za-z_][A-Za-z0-9_]*")
 	}
 	rest := strings.TrimLeftFunc(trimmed[equals+1:], unicode.IsSpace)
 	switch {
@@ -329,5 +329,5 @@ func trailing(rest string) error {
 	if rest == "" || strings.HasPrefix(rest, "#") {
 		return nil
 	}
-	return fmt.Errorf("unexpected text after value: %q", rest)
+	return errors.New("unexpected text after value")
 }

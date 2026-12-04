@@ -538,6 +538,8 @@ Three rules keep this safe:
 
 `env diff --exit-code` exits with status 1 when there are added, changed, or removed keys — withheld keys do not count — and prints the diff with no further message, like `git diff --exit-code`, so CI can fail when `.env` drifts. A repeated `pull` leaves one comment per withheld key, not one per run.
 
+Use `env diff --file -` or `env push --file - --yes` to read dotenv from stdin. Streamed push refuses `--prune`. `env pull --file -` writes dotenv, including available secret values, to stdout with diagnostics on stderr. It cannot be combined with JSON output.
+
 ### `coolship ui` (experimental)
 
 > **Experimental.** `coolship ui` is a draft. Its keys and layout may change in any release, and it may be removed.
