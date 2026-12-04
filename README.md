@@ -348,10 +348,10 @@ Cancel a queued or running deployment.
 ```bash
 coolship cancel                               # the one in progress; asks first
 coolship cancel zvvmfq5q --yes                # a specific deployment, by the short ID deployments shows
-coolship cancel api zvvmfq5q7kdzaswmsf7yrugt   # a monorepo target, then the full UUID
+coolship cancel zvvmfq5q7kdzaswmsf7yrugt -t api  # full UUID on a named target
 ```
 
-Without a UUID, exactly one deployment must be queued or in progress; none, or more than one, is reported and nothing is cancelled. A named deployment must belong to the linked application. Only queued and in-progress deployments can be cancelled — one that already finished, failed, or was cancelled is refused before any request. Cancelling leaves the running containers as they are: the application keeps serving the previous deployment.
+A single positional argument is always a deployment ID. The older `cancel TARGET DEPLOYMENT_ID` form still works. Without an ID, exactly one deployment must be queued or in progress; none, or more than one, is reported and nothing is cancelled. A named deployment must belong to the linked application. Only queued and in-progress deployments can be cancelled — one that already finished, failed, or was cancelled is refused before any request. Cancelling leaves the running containers as they are: the application keeps serving the previous deployment.
 
 ### `coolship stop`, `coolship start`, `coolship restart`
 
@@ -479,7 +479,7 @@ Deploy the preview Coolify holds for a pull request, and observe it exactly like
 
 ```bash
 coolship preview --pr 42
-coolship preview api --pr 42   # a named monorepo target, like deploy
+coolship preview -t api --pr 42   # a named monorepo target, like deploy
 coolship preview               # in a GitHub Actions pull_request job, reads GITHUB_REF
 ```
 
@@ -504,7 +504,7 @@ Run a local command in the application root with the application's **runtime** v
 
 ```bash
 coolship dev -- npm run dev
-coolship dev api -- go run .
+coolship dev -t api -- go run .
 coolship dev                       # runs the binding's dev setting
 ```
 
@@ -608,7 +608,7 @@ cd apps/web && coolship link --target web
 cd ../api  && coolship link --target api
 ```
 
-Commands then pick the target whose root most specifically contains the current directory, so `cd apps/api && coolship deploy` deploys the API. From anywhere, name it instead: `coolship deploy api`, `coolship logs web`, or `--target api` on any command. Two targets with the same root, or a directory outside every root, require an explicit name rather than a guess.
+Commands then pick the target whose root most specifically contains the current directory, so `cd apps/api && coolship deploy` deploys the API. Use `-t` or `--target` to select an application from any directory in the project, for example `coolship deploy -t api` or `coolship logs -t web`. Two targets with the same root, or a directory outside every root, require an explicit name rather than a guess.
 
 Rules that keep the file unambiguous: a file uses `[project]` **or** `[apps.<name>]`, never both; adding a target keeps the existing ones and needs no confirmation; changing a target, or converting between the two forms — which drops the other form's bindings — asks for confirmation or `--replace`.
 

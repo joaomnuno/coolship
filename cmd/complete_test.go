@@ -86,6 +86,35 @@ func TestCompletionOffersTheNamedTargetsOfTheConfiguration(t *testing.T) {
 	}
 }
 
+func TestTargetCompletionFollowsCommandArguments(t *testing.T) {
+	app := fakeApplication{targets: func(service.Options) []service.CompletionTarget {
+		return []service.CompletionTarget{{Name: "api", Purpose: "Backend"}}
+	}}
+	for _, args := range [][]string{
+		{"cancel", "-t", ""}, {"cancel", "d-9", "--target", ""},
+		{"unlink", "--target", ""}, {"domain", "set", "api.example.com", "-t", ""},
+		{"dev", "--target", ""},
+	} {
+		lines, directive := completeWith(t, app, args...)
+		if strings.Join(lines, "") != "api\tBackend" || directive != noFileComp {
+			t.Errorf("%v -> %q %s", args, lines, directive)
+		}
+	}
+	for _, args := range [][]string{
+		{"cancel", ""}, {"cancel", "a"}, {"cancel", "api", ""},
+		{"cancel", "api", "d-9", "-t", ""}, {"status", "--target", "api", ""},
+		{"config", "get", "verbosity", "-t", ""}, {"unlink", "--all", "-t", ""},
+	} {
+		lines, directive := completeWith(t, app, args...)
+		if len(lines) != 0 || directive != noFileComp {
+			t.Errorf("%v -> %q %s", args, lines, directive)
+		}
+	}
+	if lines, directive := completeWith(t, app, "dev", "--", ""); len(lines) != 0 || directive != ":0" {
+		t.Errorf("dev child command -> %q %s", lines, directive)
+	}
+}
+
 func TestCompletionOffersPreferenceKeysAndTheirValues(t *testing.T) {
 	lines, directive := complete(t, "config", "get", "")
 	if directive != noFileComp {

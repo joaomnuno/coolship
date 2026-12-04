@@ -22,8 +22,9 @@ var linkWaits = map[string]string{
 func newLinkCommand(app Application, options *commandOptions, streams ui.Streams) *cobra.Command {
 	var link service.LinkOptions
 	command := &cobra.Command{
-		Use:   "link",
-		Short: "Bind this repository to an existing Coolify application",
+		Use:         "link",
+		Annotations: map[string]string{targetAnnotation: targetFlag},
+		Short:       "Bind this repository to an existing Coolify application",
 		Long: `Bind this repository to an existing Coolify application and write coolship.toml.
 Select resources interactively, or supply explicit selectors for noninteractive
 execution. Resource names match exactly within their selected parent. The

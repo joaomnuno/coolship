@@ -50,7 +50,7 @@ Every command accepts these. Overrides apply to a single invocation and never re
 
 `COOLSHIP_VERBOSITY` and the preferences file set the verbosity when neither flag is given; see [Verbosity](/docs/platform/output#verbosity). `-v` is the version.
 
-`status`, `deploy`, `logs`, `open`, `dev`, and `domain` also take the target as a positional argument: `coolship deploy api`.
+Use `-t` or `--target` to select an application, for example `coolship deploy -t api`. Commands that previously accepted a positional target retain that shortcut.
 
 ## Conventions
 

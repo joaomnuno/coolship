@@ -3,6 +3,8 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/joaomnuno/coolship/internal/service"
 	"github.com/joaomnuno/coolship/internal/ui"
@@ -50,6 +52,13 @@ func globalArgs(root *cobra.Command) []string {
 	return args
 }
 
+// withoutTargetFlag filters the canonical flags generated for another invocation.
+func withoutTargetFlag(flags []string) []string {
+	return slices.DeleteFunc(slices.Clone(flags), func(flag string) bool {
+		return strings.HasPrefix(flag, "--target=")
+	})
+}
+
 // hint prints a next-step suggestion unless the hints preference is off;
 // ui.Hint decides whether the streams and format want one at all.
 func (o *commandOptions) hint(streams ui.Streams, text string) {
@@ -68,19 +77,36 @@ func noArgs(command *cobra.Command, args []string) error {
 
 func inputError(err error) error { return &service.InputError{Err: err} }
 
-// targetArg accepts an optional positional target, so `coolship deploy web`
-// reads like the brief. It cannot disagree with --target.
+const (
+	targetAnnotation = "coolship.target"
+	targetFlag       = "flag"
+	targetPositional = "positional"
+	targetCancel     = "cancel"
+	targetDev        = "dev"
+)
+
+func targetMode(command *cobra.Command) string {
+	return command.Annotations[targetAnnotation]
+}
+
+// targetArg accepts an optional positional target, as a compatibility shortcut alongside --target.
+// The two selectors must agree.
 func targetArg(options *commandOptions) cobra.PositionalArgs {
 	return func(command *cobra.Command, args []string) error {
 		if len(args) > 1 {
 			return inputError(fmt.Errorf("%s accepts at most one target argument", command.Name()))
 		}
 		if len(args) == 1 {
-			if options.Target != "" && options.Target != args[0] {
-				return inputError(fmt.Errorf("target %q conflicts with --target %q", args[0], options.Target))
-			}
-			options.Target = args[0]
+			return setPositionalTarget(options, args[0])
 		}
 		return nil
 	}
+}
+
+func setPositionalTarget(options *commandOptions, target string) error {
+	if options.Target != "" && options.Target != target {
+		return inputError(fmt.Errorf("target %q conflicts with --target %q", target, options.Target))
+	}
+	options.Target = target
+	return nil
 }

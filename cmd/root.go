@@ -150,6 +150,9 @@ logs of that application.`,
 			if options.format != "human" && options.format != "json" {
 				return inputError(fmt.Errorf("unsupported format %q; use human or json", options.format))
 			}
+			if command.Flags().Changed("target") && targetMode(command) == "" && !offline(command) {
+				return inputError(fmt.Errorf("%s does not accept --target", command.CommandPath()))
+			}
 			// Verbosity is decided before anything reaches the server, so
 			// the first request is already traced. A bad COOLSHIP_VERBOSITY
 			// fails a command, like a bad flag, but not help or completion.
@@ -304,6 +307,9 @@ func unsortedUsageFunc(order declaredOrder) func(*cobra.Command) error {
 		if c.HasExample() {
 			fmt.Fprintf(w, "\n\nExamples:\n%s", c.Example)
 		}
+		if mode := targetMode(c); mode == targetPositional || mode == targetDev {
+			fmt.Fprint(w, "\n\nSelect a named application with --target NAME or -t NAME. A positional target still works.")
+		}
 		if c.HasAvailableSubCommands() {
 			cmds := declaredCommands(c, order)
 			if len(c.Groups()) == 0 {
@@ -338,7 +344,7 @@ func unsortedUsageFunc(order declaredOrder) func(*cobra.Command) error {
 		if c.HasAvailableInheritedFlags() {
 			// Like gh, a command's own page keeps the global flags short:
 			// the path overrides almost nobody passes stay on the root page.
-			inherited, hidden := subcommandGlobalFlags(c.InheritedFlags())
+			inherited, hidden := subcommandGlobalFlags(c.InheritedFlags(), targetMode(c) != "")
 			fmt.Fprintf(w, "\n\nGlobal Flags:\n%s", strings.TrimRightFunc(inherited.FlagUsages(), unicode.IsSpace))
 			if hidden {
 				fmt.Fprintf(w, "\n\nRun %q for every global flag, including --%s.", c.Root().CommandPath()+" --help", strings.Join(rootOnlyFlags, ", --"))
@@ -366,10 +372,13 @@ var rootOnlyFlags = []string{"cwd", "config", "coolify-config"}
 
 // subcommandGlobalFlags copies flags without the root-only ones, reporting
 // whether any was left out.
-func subcommandGlobalFlags(flags *pflag.FlagSet) (*pflag.FlagSet, bool) {
+func subcommandGlobalFlags(flags *pflag.FlagSet, supportsTarget bool) (*pflag.FlagSet, bool) {
 	kept := pflag.NewFlagSet("global", pflag.ContinueOnError)
 	hidden := false
 	flags.VisitAll(func(flag *pflag.Flag) {
+		if flag.Name == "target" && !supportsTarget {
+			return
+		}
 		if slices.Contains(rootOnlyFlags, flag.Name) {
 			hidden = hidden || !flag.Hidden
 			return

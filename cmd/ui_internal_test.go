@@ -196,7 +196,7 @@ func TestMenuRunsTheChosenVerbWithTheSameGlobalFlags(t *testing.T) {
 		}
 		return []string{"status"}, nil
 	}))
-	root.SetArgs([]string{"ui", "--format", "json", "--context", "staging", "-e", "preview"})
+	root.SetArgs([]string{"ui", "--format", "json", "--context", "staging", "-e", "preview", "-t", "web"})
 	if err := root.ExecuteContext(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +204,7 @@ func TestMenuRunsTheChosenVerbWithTheSameGlobalFlags(t *testing.T) {
 		t.Fatalf("status ran %d times; want the header read and the verb", len(seen))
 	}
 	for _, options := range seen {
-		if options.Context != "staging" || options.Environment != "preview" {
+		if options.Context != "staging" || options.Environment != "preview" || options.Target != "web" {
 			t.Errorf("status options = %+v", options)
 		}
 	}
@@ -233,7 +233,7 @@ func TestMenuKeepsADashedAnswerPositional(t *testing.T) {
 	root := NewRootCommand(logoutApp{seen: &seen}, ui.Streams{Out: &out}, "test", withMenuRunner(func(context.Context, ui.Streams, ui.MenuOptions) ([]string, error) {
 		return []string{"logout", "--", "-x"}, nil
 	}))
-	root.SetArgs([]string{"ui", "--coolify-config", "/tmp/coolify.json"})
+	root.SetArgs([]string{"ui", "--coolify-config", "/tmp/coolify.json", "--target", "web"})
 	if err := root.ExecuteContext(context.Background()); err != nil {
 		t.Fatal(err)
 	}

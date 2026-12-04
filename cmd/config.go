@@ -25,8 +25,9 @@ func newConfigCommand(app Application, options *commandOptions, streams ui.Strea
 	}
 	keys := strings.Join(preferences.Names(), ", ")
 	config := &cobra.Command{
-		Use:   "config",
-		Short: "Show the configuration and change your preferences",
+		Use:         "config",
+		Annotations: map[string]string{targetAnnotation: targetFlag},
+		Short:       "Show the configuration and change your preferences",
 		Long: `In a terminal, config opens a form that shows this directory's binding, where
 credentials come from, and the instance, and edits your preferences:
 verbosity, build_logs, color, hints, and update_check. Save writes only the
@@ -68,8 +69,9 @@ view as config show. No request is made to Coolify and no token is shown.`,
 		},
 	}
 	showCommand := &cobra.Command{
-		Use:   "show",
-		Short: "Show the effective configuration for this directory",
+		Use:         "show",
+		Annotations: map[string]string{targetAnnotation: targetFlag},
+		Short:       "Show the effective configuration for this directory",
 		Long: `Show the discovered configuration file, the selected target, the binding,
 which credentials would be used, and the preferences file, after applying any
 overrides. No request is made to Coolify and no token is shown.`,

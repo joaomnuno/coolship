@@ -167,20 +167,21 @@ func (f *fixer) environmentCredentials() bool {
 // false when the user declined.
 func (f *fixer) fix(ctx context.Context, prompter *ui.Prompter, found problem.Problem) ([]string, bool, error) {
 	globals := globalArgs(f.root)
+	loginGlobals := withoutTargetFlag(globals)
 	switch found.Fix {
 	case problem.FixLogin:
 		f.say("Coolship can run coolship login here, then run coolship " + f.name() + " again.")
 		if yes, err := prompter.YesNo(ctx, "Set it up now?", true); err != nil || !yes {
 			return nil, false, err
 		}
-		return f.args, true, f.execute(ctx, append([]string{"login"}, globals...))
+		return f.args, true, f.execute(ctx, append([]string{"login"}, loginGlobals...))
 	case problem.FixReLogin:
 		name, address := f.savedContext(found.Instance)
 		f.say("Coolship can log in to " + name + " again with a new token, then run coolship " + f.name() + " again.")
 		if yes, err := prompter.YesNo(ctx, "Set it up now?", true); err != nil || !yes {
 			return nil, false, err
 		}
-		return f.args, true, f.execute(ctx, append([]string{"login", "--url=" + address, "--name=" + name, "--replace"}, globals...))
+		return f.args, true, f.execute(ctx, append([]string{"login", "--url=" + address, "--name=" + name, "--replace"}, loginGlobals...))
 	case problem.FixLink:
 		choice, err := prompter.Select(ctx, "how to link this directory", []service.Choice{
 			{ID: "link", Name: "Link an existing application (coolship link)"},
@@ -194,9 +195,9 @@ func (f *fixer) fix(ctx context.Context, prompter *ui.Prompter, found problem.Pr
 		// suggest deploying: deploy after init would otherwise queue twice.
 		return f.args, true, f.execute(ctx, append([]string{choice}, globals...), withRerunPending())
 	case problem.FixPickContext:
-		return f.pickContext(ctx, prompter, found, globals)
+		return f.pickContext(ctx, prompter, found, loginGlobals)
 	case problem.FixOpenURL:
-		return f.openPage(ctx, prompter, found, globals)
+		return f.openPage(ctx, prompter, found, loginGlobals)
 	}
 	return nil, false, nil
 }

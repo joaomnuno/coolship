@@ -38,9 +38,10 @@ references, never as the values they resolve to.`,
 
 	var reveal, exitCode bool
 	diff := &cobra.Command{
-		Use:   "diff",
-		Short: "Compare the local file with the remote variables",
-		Args:  noArgs,
+		Use:         "diff",
+		Annotations: map[string]string{targetAnnotation: targetFlag},
+		Short:       "Compare the local file with the remote variables",
+		Args:        noArgs,
 		RunE: func(command *cobra.Command, _ []string) error {
 			env.Options = options.Options
 			result, err := app.EnvDiff(command.Context(), env)
@@ -60,8 +61,9 @@ references, never as the values they resolve to.`,
 	diff.Flags().BoolVar(&exitCode, "exit-code", false, "Exit with status 1, and no further message, when there are differences")
 
 	pull := &cobra.Command{
-		Use:   "pull",
-		Short: "Write the remote variables into the local file",
+		Use:         "pull",
+		Annotations: map[string]string{targetAnnotation: targetFlag},
+		Short:       "Write the remote variables into the local file",
 		Long: `Write the remote variables into the local file, creating it with private
 permissions. Keys that exist only locally are kept, comments and ordering are
 preserved, and values Coolify withholds are noted rather than invented.`,
@@ -78,8 +80,9 @@ preserved, and values Coolify withholds are noted rather than invented.`,
 
 	var push service.EnvPushOptions
 	pushCommand := &cobra.Command{
-		Use:   "push",
-		Short: "Apply the local file to the remote variables",
+		Use:         "push",
+		Annotations: map[string]string{targetAnnotation: targetFlag},
+		Short:       "Apply the local file to the remote variables",
 		Long: `Create and update remote variables from the local file. Keys that exist only
 remotely are left in place unless --prune is given. A key whose remote value is
 withheld is overwritten only with --force. Changes take effect on the next

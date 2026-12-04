@@ -12,8 +12,9 @@ import (
 func newDevCommand(app Application, options *commandOptions, streams ui.Streams) *cobra.Command {
 	var dev service.DevOptions
 	command := &cobra.Command{
-		Use:   "dev [target] [-- command...]",
-		Short: "Run a local command with the application's variables",
+		Use:         "dev [-- command...]",
+		Annotations: map[string]string{targetAnnotation: targetDev},
+		Short:       "Run a local command with the application's variables",
 		Long: `Run a local command in the application root with the linked application's
 runtime variables injected over your environment, so the process sees what it
 would see on Coolify without a .env file.

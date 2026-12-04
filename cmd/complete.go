@@ -28,17 +28,10 @@ func noFileComp(*cobra.Command, []string, string) ([]string, cobra.ShellCompDire
 	return nil, cobra.ShellCompDirectiveNoFileComp
 }
 
-// completeTargets offers the named targets of the discovered configuration for
-// a target argument, and nothing at all for a single-target project, where the
-// argument is not used. It is registered both for the positional argument and
-// for --target.
-func completeTargets(app Application, options *commandOptions) func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
-	return func(_ *cobra.Command, args []string, prefix string) ([]string, cobra.ShellCompDirective) {
-		// The target is the first argument only; cancel's second is a
-		// deployment UUID, which only the server knows.
-		if len(args) > 0 {
-			return nil, cobra.ShellCompDirectiveNoFileComp
-		}
+// completeTargets offers names from the local configuration wherever the
+// command accepts one.
+func completeTargets(app Application, options *commandOptions) cobra.CompletionFunc {
+	return func(_ *cobra.Command, _ []string, prefix string) ([]string, cobra.ShellCompDirective) {
 		if app == nil {
 			return nil, cobra.ShellCompDirectiveNoFileComp
 		}
@@ -139,7 +132,24 @@ func registerCompletions(root *cobra.Command, app Application, options *commandO
 	targets := completeTargets(app, options)
 	contexts := completeContexts(app, options)
 
-	registerFlag(root, "target", targets)
+	registerFlag(root, "target", func(command *cobra.Command, args []string, prefix string) ([]string, cobra.ShellCompDirective) {
+		switch targetMode(command) {
+		case "":
+			return noFileComp(command, args, prefix)
+		case targetPositional, targetDev:
+			if len(args) > 0 {
+				return noFileComp(command, args, prefix)
+			}
+		case targetCancel:
+			if len(args) > 1 {
+				return noFileComp(command, args, prefix)
+			}
+		}
+		if all, _ := command.Flags().GetBool("all"); all {
+			return noFileComp(command, args, prefix)
+		}
+		return targets(command, args, prefix)
+	})
 	registerFlag(root, "context", contexts)
 	registerFlag(root, "format", fixedValues("human", "json"))
 	registerFlag(root, "cwd", completeDirectories)
@@ -160,9 +170,6 @@ func registerCompletions(root *cobra.Command, app Application, options *commandO
 		case "init":
 			registerFlag(command, "build-pack", fixedValues(buildPackNames...))
 			registerFlag(command, "source", fixedValues(initSourceNames...))
-		case "dev":
-			// dev runs a local command: the file list is the right answer.
-			continue
 		case "completion", "completion bash", "completion zsh", "completion fish", "completion powershell", "help":
 			// Cobra completes the shells and the command names itself.
 			continue
@@ -170,18 +177,22 @@ func registerCompletions(root *cobra.Command, app Application, options *commandO
 		if command.ValidArgsFunction != nil {
 			continue
 		}
-		if takesTarget(command) {
-			command.ValidArgsFunction = targets
+		switch targetMode(command) {
+		case targetDev:
+			// Use --target for target completion and leave command and file
+			// completion for the child process to the shell.
 			continue
+		case targetPositional:
+			command.ValidArgsFunction = func(command *cobra.Command, args []string, prefix string) ([]string, cobra.ShellCompDirective) {
+				if len(args) > 0 || command.Flags().Changed("target") {
+					return noFileComp(command, args, prefix)
+				}
+				return targets(command, args, prefix)
+			}
+		default:
+			command.ValidArgsFunction = noFileComp
 		}
-		command.ValidArgsFunction = noFileComp
 	}
-}
-
-// takesTarget reports whether a command's first argument is a monorepo target,
-// which its own Use line is the declaration of.
-func takesTarget(command *cobra.Command) bool {
-	return strings.Contains(command.Use, "[target]")
 }
 
 // registerFlag attaches a completion to one flag, when the command has it.

@@ -14,8 +14,9 @@ const maxLogLines = 10000
 func newLogsCommand(app Application, options *commandOptions, streams ui.Streams) *cobra.Command {
 	var logs service.LogsOptions
 	command := &cobra.Command{
-		Use:   "logs [target]",
-		Short: "Read runtime logs from the linked application",
+		Use:         "logs",
+		Annotations: map[string]string{targetAnnotation: targetPositional},
+		Short:       "Read runtime logs from the linked application",
 		Long: `Read runtime logs from the linked application.
 Follow polls bounded snapshots; resets or missing overlap may produce gaps or
 duplicates. Warnings report these cases. JSON output uses one event per line

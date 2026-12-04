@@ -20,6 +20,7 @@ change command behavior; the changelog says when they do.
 - The documentation site's sidebar was reorganised around the product rather than the directories the pages sit in: *Getting started*, *Concepts*, *Commands*, *Guides*, and *Platform* became section headings above flat lists of pages, so no folder had to be opened to see what a section holds, and each page carried a small icon next to its title. *Command reference* stayed the one entry that opens, since it holds a page per command, and it opened itself on any of them. *Changelog* and *Releases* moved from above the documentation to a *Resources* section at the end of the sidebar. `llms.txt` grouped its pages under the same headings.
 
 ### Fixed
+- Shell completion offered target names only where the command accepted one. `cancel` took one positional argument as a deployment ID and accepted `-t` to select the application. Commands that do not use an application target rejected `--target`.
 - The saved `color` preference controlled styling on each output stream, including `always` in pipes and `never` on terminals.
 - Config inspection showed preferences and credential provenance in unlinked directories and monorepos without a selected target.
 - Noninteractive login derived its default context name from the URL. An unchanged login succeeded after verification without rewriting credentials, and changing a saved context required explicit replacement.

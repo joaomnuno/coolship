@@ -543,6 +543,14 @@ func TestUnknownCommandsSuggestTheClosestOne(t *testing.T) {
 	}
 }
 
+func TestUnsupportedCommandsRejectTarget(t *testing.T) {
+	for _, args := range [][]string{{"-t", "api", "login"}, {"logout", "context", "--target=api"}, {"config", "-t", "api", "get", "color"}} {
+		if _, _, err := execute(t, nil, args...); !errors.Is(err, service.ErrInput) || !strings.Contains(err.Error(), "does not accept --target") {
+			t.Errorf("%v: %v", args, err)
+		}
+	}
+}
+
 func TestSubcommandHelpListsOnlyCommonGlobalFlags(t *testing.T) {
 	root, _, err := execute(t, nil, "--help")
 	if err != nil || !strings.Contains(root, "--cwd") || !strings.Contains(root, "--coolify-config") {

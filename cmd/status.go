@@ -10,9 +10,10 @@ import (
 
 func newStatusCommand(app Application, options *commandOptions, streams ui.Streams) *cobra.Command {
 	return &cobra.Command{
-		Use:   "status [target]",
-		Short: "Inspect the linked application's current status",
-		Args:  targetArg(options),
+		Use:         "status",
+		Annotations: map[string]string{targetAnnotation: targetPositional},
+		Short:       "Inspect the linked application's current status",
+		Args:        targetArg(options),
 		RunE: func(command *cobra.Command, _ []string) error {
 			var result service.StatusResult
 			err := ui.Wait(command.Context(), streams, "Reading application status", func(ctx context.Context) error {
