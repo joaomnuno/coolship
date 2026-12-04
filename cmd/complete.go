@@ -161,7 +161,7 @@ func registerCompletions(root *cobra.Command, app Application, options *commandO
 			continue
 		}
 		switch commandPath(root, command) {
-		case "logout":
+		case "logout", "context use":
 			command.ValidArgsFunction = contexts
 		case "config get":
 			command.ValidArgsFunction = completePreferenceKeys

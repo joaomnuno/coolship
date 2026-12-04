@@ -89,6 +89,14 @@ func (f fakeApplication) Login(ctx context.Context, options service.LoginOptions
 
 // The steps of an interactive login: the instance and token checks pass,
 // and the save is the fake's login, so tests see what would be saved.
+func (f fakeApplication) ContextStatus(context.Context, service.Options) (service.ContextStatusResult, error) {
+	return service.ContextStatusResult{}, nil
+}
+
+func (f fakeApplication) UseContext(context.Context, string, string) (service.ContextUseResult, error) {
+	return service.ContextUseResult{}, nil
+}
+
 func (f fakeApplication) SavedContexts(path string) []service.SavedContext {
 	if f.savedContexts == nil {
 		return nil

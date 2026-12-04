@@ -8,6 +8,7 @@ change command behavior; the changelog says when they do.
 ## [Unreleased]
 
 ### Added
+- Added offline `context list`, `context current`, and `context use` for inspecting saved and effective contexts and choosing a default without re-entering a token.
 - Added read-only `--dry-run` plans to init, link, env push, domain set, and unlink.
 - Added `env --file -` to read dotenv from stdin for diff and push and write it to stdout for pull.
 - Added `--json` as an alias for `--format json`.

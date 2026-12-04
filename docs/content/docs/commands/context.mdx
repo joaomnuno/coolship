@@ -1,0 +1,16 @@
+---
+title: context
+description: Inspect saved Coolify contexts and choose the default offline.
+---
+
+```bash
+coolship context list
+coolship --target web context current --json
+coolship context use work
+```
+
+`context list` shows saved names, URLs, and default markers from the shared Coolify CLI configuration. `context current` shows the saved default and the effective context. The effective context comes from the CI credential pair, an explicit `--context NAME`, the selected project binding, or the saved default. The CI pair cannot be combined with `--context` or `--coolify-config`.
+
+`context use NAME` selects an exact saved name and updates the default markers atomically. Project bindings, saved URLs, tokens, unrelated fields, and file permissions are preserved. An already selected default leaves the file byte for byte unchanged.
+
+All three commands work offline and accept `--json`. Their output omits tokens. Use `--coolify-config PATH` to work with a specific existing credential file.

@@ -160,7 +160,7 @@ func TestCompletionOffersSavedContextsAndFixedFlagValues(t *testing.T) {
 			{Name: "work", URL: "https://coolify.work.example"},
 		}
 	}}
-	for _, args := range [][]string{{"logout", ""}, {"status", "--context", ""}} {
+	for _, args := range [][]string{{"logout", ""}, {"context", "use", ""}, {"status", "--context", ""}} {
 		lines, directive := completeWith(t, app, args...)
 		if directive != noFileComp {
 			t.Errorf("%v -> %s", args, directive)

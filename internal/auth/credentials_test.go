@@ -201,7 +201,7 @@ func TestMissingCredentialsSayHowToGetThem(t *testing.T) {
 	// A file with no default names both ways out.
 	path = credentialsFile(t, strings.Replace(compatible, `"default":true`, `"default":false`, 1))
 	_, err := auth.Resolve(auth.Options{ConfigPath: path})
-	if !errors.Is(err, auth.ErrInvalid) || !strings.HasSuffix(err.Error(), "no default instance; pass --context NAME or run coolship login --default") {
+	if !errors.Is(err, auth.ErrInvalid) || !strings.HasSuffix(err.Error(), "no default instance; pass --context NAME or run coolship context use NAME") {
 		t.Fatalf("no default: %v", err)
 	}
 	// Other read failures still name the file.

@@ -61,6 +61,8 @@ type Application interface {
 	Domain(context.Context, service.Options) (service.DomainResult, error)
 	DomainSet(context.Context, service.DomainSetOptions, service.ConfirmDomain) (service.DomainSetResult, error)
 	Login(context.Context, service.LoginOptions) (service.LoginResult, error)
+	ContextStatus(context.Context, service.Options) (service.ContextStatusResult, error)
+	UseContext(ctx context.Context, path, name string) (service.ContextUseResult, error)
 	SavedContexts(configPath string) []service.SavedContext
 	CheckInstance(ctx context.Context, url string) (string, error)
 	CheckLogin(context.Context, service.LoginOptions) (service.LoginCheck, error)
@@ -80,6 +82,7 @@ type settings struct {
 	preferences preferences.Report
 	alias       alias.System
 	runMenu     menuRunner
+	checkUpdate func()
 	// rerunPending is set when a fix runs this tree and the failed command
 	// runs again right after it, so the fix must not offer that work itself.
 	rerunPending bool
@@ -118,6 +121,12 @@ func WithEnvironment(lookup func(string) string) Option {
 // config shows no Preferences line.
 func WithPreferences(report preferences.Report) Option {
 	return func(s *settings) { s.preferences = report }
+}
+
+// WithUpdateCheck starts the executable's optional release check only after
+// Cobra has dispatched an eligible invocation.
+func WithUpdateCheck(start func()) Option {
+	return func(s *settings) { s.checkUpdate = start }
 }
 
 // NewRootCommand constructs an offline command tree with explicit dependencies.
@@ -177,7 +186,14 @@ logs of that application.`,
 				if config.preferences.Path != "" {
 					message = "Ignoring " + err.Error()
 				}
-				return ui.NewRenderer(streams, options.format).Warn(message)
+				if err := ui.NewRenderer(streams, options.format).Warn(message); err != nil {
+					return err
+				}
+			}
+			dryRun, _ := command.Flags().GetBool("dry-run")
+			if config.checkUpdate != nil && !offline(command) && !contextCommand(command) &&
+				!options.quiet && !dryRun && options.format == "human" {
+				config.checkUpdate()
 			}
 			return nil
 		},
@@ -227,7 +243,7 @@ logs of that application.`,
 		}},
 		{cobra.Group{ID: "configure", Title: "Configure"}, []*cobra.Command{
 			newEnvCommand(app, options, streams, order), newDomainCommand(app, options, streams),
-			newConfigCommand(app, options, streams, config.preferences, order), newDevCommand(app, options, streams),
+			newConfigCommand(app, options, streams, config.preferences, order), newContextCommand(app, options, streams, order), newDevCommand(app, options, streams),
 			newAliasCommand(options, streams, config.alias),
 		}},
 		{cobra.Group{ID: maintainGroupID, Title: "Maintain"}, []*cobra.Command{
@@ -482,7 +498,8 @@ func offline(command *cobra.Command) bool {
 		return true
 	}
 	for c := command; c != nil; c = c.Parent() {
-		if c.Name() == "help" || c.Name() == "completion" {
+		switch c.Name() {
+		case "help", "completion", cobra.ShellCompRequestCmd, cobra.ShellCompNoDescRequestCmd:
 			return true
 		}
 	}

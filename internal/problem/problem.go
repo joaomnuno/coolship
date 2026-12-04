@@ -133,7 +133,7 @@ var catalog = map[Code]entry{
 	CodeUnknownContext: {owner: OwnerCoolship, fix: FixPickContext,
 		hint: "Pass --context with one of the saved contexts, or run coolship login to save this one."},
 	CodeNoDefaultContext: {owner: OwnerCoolship, fix: FixPickContext,
-		hint: "Pass --context NAME, or run coolship login --default to make a saved context the default."},
+		hint: "Pass --context NAME, or run coolship context use NAME to choose a saved default."},
 	CodeInvalidCredentials: {owner: OwnerCoolship,
 		hint: "Check COOLSHIP_URL and COOLSHIP_TOKEN, or fix the Coolify CLI configuration file; coolship login rewrites a context."},
 	CodeAlreadySaved: {owner: OwnerCoolship,
@@ -308,7 +308,7 @@ func recognize(err error) (recognized, bool) {
 	case errors.As(err, &unknownContext):
 		return recognized{code: CodeUnknownContext, advice: []string{", run coolship login"}, context: unknownContext.Name}, true
 	case errors.As(err, &noDefault):
-		return recognized{code: CodeNoDefaultContext, advice: []string{"; pass --context NAME or run coolship login --default"}}, true
+		return recognized{code: CodeNoDefaultContext, advice: []string{"; pass --context NAME or run coolship context use NAME"}}, true
 	case errors.Is(err, auth.ErrInvalid):
 		return recognized{code: CodeInvalidCredentials}, true
 	case errors.Is(err, project.ErrNotLinked):

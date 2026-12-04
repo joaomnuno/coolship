@@ -66,7 +66,7 @@ func Resolve(options Options) (Credentials, error) {
 type NoDefaultContextError struct{}
 
 func (e *NoDefaultContextError) Error() string {
-	return ErrInvalid.Error() + ": no default instance; pass --context NAME or run coolship login --default"
+	return ErrInvalid.Error() + ": no default instance; pass --context NAME or run coolship context use NAME"
 }
 func (e *NoDefaultContextError) Is(target error) bool { return target == ErrInvalid }
 

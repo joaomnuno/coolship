@@ -103,7 +103,7 @@ Tab completes commands and flags, and these values:
 | --- | --- |
 | `deploy`, `status`, `logs`, and every other verb's first argument, and `--target` | the named targets of this directory's `coolship.toml`, with their project, environment, and application as the description |
 | `config get KEY`, `config set KEY VALUE` | the preference keys with their descriptions, then the values that key accepts |
-| `logout`, `--context` | the saved contexts, with their URLs, and which one is the default |
+| `logout`, `context use`, `--context` | the saved contexts, with their URLs, and which one is the default |
 | `--format` | `human`, `json` |
 | `init --build-pack`, `init --source` | the build packs and sources `init` documents |
 | `--cwd` | directories only |
@@ -131,7 +131,7 @@ $ coolship login
 Logged in to home, now the default.
 ```
 
-In a terminal, `login` asks one step at a time: self-hosted or Coolify Cloud, the URL, a context name, and the token. The URL is checked right away through Coolify's public health check, and the token as soon as it is typed; a failed check explains itself and offers Retry, Go back, or Leave, and nothing is written until the last step. Shift+Tab edits the previous answer, and Esc leaves (exit 130). An unchanged login verifies and reuses the saved context. Use `--replace` to change the URL or token of an existing context. Create the token in Coolify under your profile's **Keys & Tokens** page with the *read*, *write*, and *deploy* abilities; build logs and secret values are also withheld unless the token has *sensitive read*. The token is never echoed and never accepted as a flag. For CI, either set `COOLSHIP_URL` and `COOLSHIP_TOKEN` (no login needed) or pipe the token: `echo "$TOKEN" | coolship login --url … --name ci --token-stdin` (`--context ci` names it too, `--url https://app.coolify.io` is Coolify Cloud, and without a terminal `--url` is required and the context name defaults to one derived from the host). `coolship logout NAME` removes a context.
+In a terminal, `login` asks one step at a time: self-hosted or Coolify Cloud, the URL, a context name, and the token. The URL is checked right away through Coolify's public health check, and the token as soon as it is typed; a failed check explains itself and offers Retry, Go back, or Leave, and nothing is written until the last step. Shift+Tab edits the previous answer, and Esc leaves (exit 130). An unchanged login verifies and reuses the saved context. Use `--replace` to change the URL or token of an existing context. Create the token in Coolify under your profile's **Keys & Tokens** page with the *read*, *write*, and *deploy* abilities; build logs and secret values are also withheld unless the token has *sensitive read*. The token is never echoed and never accepted as a flag. For CI, either set `COOLSHIP_URL` and `COOLSHIP_TOKEN` (no login needed) or pipe the token: `echo "$TOKEN" | coolship login --url … --name ci --token-stdin` (`--context ci` names it too, `--url https://app.coolify.io` is Coolify Cloud, and without a terminal `--url` is required and the context name defaults to one derived from the host). `coolship logout NAME` removes a context. Run `coolship context list` to see saved contexts and `coolship context current` to compare the effective selection with the saved default. `coolship context use NAME` changes the saved default offline.
 
 Then link a repository. If it is already an application on Coolify, `link` binds it; if it is not on Coolify yet, `init` creates the application from the repository's remote — public, or private through a GitHub App or a deploy key — and binds it in one step:
 
@@ -621,7 +621,7 @@ Coolship never asks you to authenticate twice. `coolship login` writes, and ever
 * Unix and macOS: `~/.config/coolify/config.json`
 * Windows: `%APPDATA%\coolify\config.json`
 
-The instance is selected by `--context`, then the committed `project.context`, then the single default instance; `link` and `init`, which have no committed context yet, use the default the same way and ask which instance only when the file has no default. A missing or ambiguous choice is an error rather than a guess: with no credentials at all every command says `No Coolify credentials at ~/.config/coolify/config.json; run coolship login, or set COOLSHIP_URL and COOLSHIP_TOKEN`, and with several instances and no default it says to pass `--context NAME` or run `coolship login --default`.
+The instance is selected by `--context`, then the committed `project.context`, then the single default instance; `link` and `init`, which have no committed context yet, use the default the same way and ask which instance only when the file has no default. A missing or ambiguous choice is an error rather than a guess: with no credentials at all every command says `No Coolify credentials at ~/.config/coolify/config.json; run coolship login, or set COOLSHIP_URL and COOLSHIP_TOKEN`, and with several instances and no default it says to pass `--context NAME` or run `coolship context use NAME`.
 
 Tokens are created in Coolify under **Keys & Tokens** with the *read*, *write*, and *deploy* abilities; build logs and secret values additionally need *sensitive read*, and without it they are reported as withheld rather than empty.
 

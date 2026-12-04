@@ -62,7 +62,8 @@ This milestone shipped in v0.4.0 on 2026-09-16.
 - [x] Add the JSON alias and preserve error details and partial results. [#121](https://github.com/joaomnuno/coolship/issues/121)
 - [x] Support dotenv stdin and stdout without temporary secret files. [#122](https://github.com/joaomnuno/coolship/issues/122)
 - [x] Add shared dry-run plans for the first five workflows. [#123](https://github.com/joaomnuno/coolship/issues/123)
-- [ ] Apply the shared context rules, then run the release matrix and publish the beta migration guide. [#111](https://github.com/joaomnuno/coolship/issues/111)
+- [x] Add offline context inspection and saved default selection. [#124](https://github.com/joaomnuno/coolship/issues/124)
+- [ ] Align help and completion, run the release matrix, and publish the beta migration guide. [#111](https://github.com/joaomnuno/coolship/issues/111)
 
 ## Milestone 4: secure credentials and stack services (v0.5)
 
