@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"maps"
@@ -121,7 +120,7 @@ func (r *Renderer) Status(result service.StatusResult) error {
 		return err
 	}
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	if err := r.target(result.Target); err != nil {
 		return err
@@ -281,7 +280,7 @@ func (r *Renderer) Deployments(result service.DeploymentsResult) error {
 		return err
 	}
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	if len(result.Deployments) == 0 {
 		_, err := fmt.Fprintf(r.streams.Out, "%s has no deployments\n", singleLine(result.Target.Application))
@@ -352,7 +351,7 @@ func (r *Renderer) Deployments(result service.DeploymentsResult) error {
 // events, as with Deploy.
 func (r *Renderer) Stop(result service.StopResult) error {
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	_, err := fmt.Fprintf(r.streams.Out, "%s %s\n%s %s\n",
 		r.out.key("Application"), named(result.Target.Application, result.Target.ApplicationUUID, r.namesOnly()),
@@ -365,7 +364,7 @@ func (r *Renderer) Cancel(result service.CancelResult) error {
 		return err
 	}
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	status := singleLine(result.Status)
 	_, err := fmt.Fprintf(r.streams.Out, "%s %s\n%s %s\n%s %s\n",
@@ -383,7 +382,7 @@ func (r *Renderer) Link(result service.LinkResult) error {
 		return err
 	}
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	if r.brief() {
 		return r.linked(result.Target.Application, "", true)
@@ -418,7 +417,7 @@ func (r *Renderer) Init(result service.InitResult, confirmed bool) error {
 		return err
 	}
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	plan := result.Plan
 	if r.brief() && result.Target.ApplicationUUID != "" {
@@ -487,7 +486,7 @@ func (r *Renderer) Init(result service.InitResult, confirmed bool) error {
 // every warning in both formats.
 func (r *Renderer) Deploy(result service.DeployResult) error {
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	if _, err := fmt.Fprintf(r.streams.Out, "%s %s\n", r.out.key("Deployment"), deploymentLabel(result.DeploymentUUID, r.namesOnly())); err != nil {
 		return err
@@ -570,7 +569,7 @@ func (r *Renderer) deploymentEvent(event service.Event, suffix string) error {
 // LogEvent uses NDJSON for machine output, including reset and gap warnings.
 func (r *Renderer) LogEvent(event service.Event) error {
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(event)
+		return writeJSON(r.streams.Out, event)
 	}
 	if event.Type == "warning" {
 		return r.warnings([]string{event.Message})
@@ -699,7 +698,7 @@ func (r *Renderer) Open(result service.OpenResult) error {
 		return err
 	}
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	_, err := fmt.Fprintln(r.streams.Out, singleLine(result.URL))
 	return err
@@ -707,7 +706,7 @@ func (r *Renderer) Open(result service.OpenResult) error {
 
 func (r *Renderer) Unlink(result service.UnlinkResult) error {
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	if result.All {
 		_, err := fmt.Fprintf(r.streams.Out, "Unlinked every binding in %s\n", singleLine(result.Path))
@@ -726,7 +725,7 @@ func (r *Renderer) Unlink(result service.UnlinkResult) error {
 // repeated here.
 func (r *Renderer) Delete(result service.DeleteResult) error {
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	if _, err := fmt.Fprintf(r.streams.Out, "Deleted %s from %s\n",
 		named(result.Target.Application, result.Target.ApplicationUUID, r.namesOnly()), singleLine(result.Target.Project)); err != nil {
@@ -754,7 +753,7 @@ func (r *Renderer) Config(result service.ConfigResult) error {
 		return err
 	}
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	b := result.Binding
 	rows := [][2]string{
@@ -852,7 +851,7 @@ func describeInstance(result service.ConfigResult) string {
 // the same in every terminal and in CI logs; color only tints the marker.
 func (r *Renderer) Doctor(result service.DoctorResult) error {
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	markers := map[string]struct {
 		marker, padding string
@@ -906,7 +905,7 @@ func (r *Renderer) EnvDiff(result service.EnvDiffResult, reveal bool) error {
 		if !reveal {
 			result = maskDiff(result)
 		}
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	if _, err := fmt.Fprintf(r.streams.Out, "Comparing %s with %s variables of %s\n", singleLine(result.File), result.Scope, singleLine(result.Target.Application)); err != nil {
 		return err
@@ -956,7 +955,7 @@ func (r *Renderer) EnvPull(result service.EnvPullResult) error {
 		return err
 	}
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	_, err := fmt.Fprintf(r.streams.Out, "Wrote %d %s variable(s) to %s", len(result.Written), result.Scope, singleLine(result.File))
 	if err != nil {
@@ -976,7 +975,7 @@ func (r *Renderer) EnvPush(result service.EnvPushResult) error {
 		return err
 	}
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	plan := result.Plan
 	if plan.Empty() {
@@ -993,7 +992,7 @@ func (r *Renderer) Domain(result service.DomainResult) error {
 		return err
 	}
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	if len(result.Domains) == 0 {
 		_, err := fmt.Fprintf(r.streams.Out, "%s has no domain\n", singleLine(result.Target.Application))
@@ -1030,7 +1029,7 @@ func (r *Renderer) DomainSet(result service.DomainSetResult) error {
 		return err
 	}
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	_, err := fmt.Fprintf(r.streams.Out, "Domains of %s: %s\n", singleLine(result.Plan.Target.Application), singleLine(domainList(result.Plan.Domains, result.Plan.Services)))
 	return err
@@ -1056,7 +1055,7 @@ func domainList(urls []string, services []service.ServiceDomain) string {
 
 func (r *Renderer) Login(result service.LoginResult) error {
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	if result.Unchanged {
 		_, err := fmt.Fprintf(r.streams.Out, "Verified saved context %s (%s) as team %s on Coolify %s\n",
@@ -1106,7 +1105,7 @@ func (r *Renderer) Alias(result alias.Result) error {
 		return err
 	}
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	name, path := singleLine(result.Name), singleLine(result.Path)
 	var err error
@@ -1128,7 +1127,7 @@ func (r *Renderer) Logout(result service.LogoutResult) error {
 		return err
 	}
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	_, err := fmt.Fprintf(r.streams.Out, "Removed %s from %s\n", singleLine(result.Name), singleLine(result.Path))
 	return err

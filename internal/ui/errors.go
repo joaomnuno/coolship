@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/joaomnuno/coolship/internal/problem"
@@ -31,14 +32,9 @@ func ExitCode(err error) int {
 // PrintError is ReportError for human output.
 func PrintError(streams Streams, err error) error { return ReportError(streams, "human", err) }
 
-// ReportError renders the single diagnostic owned by the executable boundary.
-// A catalogued failure prints "Error [code]: message", then its hint and
-// documentation link, on stderr; anything else keeps its plain "Error:" line.
-// An interrupt is reported as such, keeping any recovery detail wrapped
-// around it. With --format json the same failure is also written to stdout
-// as {"error": {"code", "message", "hint", "docs_url"}}, using a generic code
-// when the catalog has no entry. A child process's status prints nothing in
-// either format: the child has already said what it had to say.
+// ReportError writes the diagnostic and the command's machine-readable failure.
+// A streaming command ends with an NDJSON error event. Ordinary commands can
+// attach a partial result to the same document as the error.
 func ReportError(streams Streams, format string, err error) error {
 	if err == nil {
 		return nil
@@ -53,15 +49,22 @@ func ReportError(streams Streams, format string, err error) error {
 		return nil
 	}
 	report, catalogued := describeError(err)
-	if writeErr := writeErrorText(streams, report, catalogued); writeErr != nil {
-		return writeErr
+	textErr := writeErrorText(streams, report, catalogued)
+	var outputErr *outputWriteError
+	if format != "json" || errors.As(err, &outputErr) {
+		return textErr
 	}
-	var written *resultWrittenError
-	if format != "json" || errors.As(err, &written) {
-		return nil
+	result := errorObject{Error: errorBody{
+		Code: string(report.Code), Message: report.Message, Hint: report.Hint, DocsURL: report.DocsURL}}
+	var partial *partialResultError
+	if errors.As(err, &partial) {
+		result.Result = partial.result
 	}
-	return json.NewEncoder(streams.Out).Encode(errorObject{Error: errorBody{
-		Code: string(report.Code), Message: report.Message, Hint: report.Hint, DocsURL: report.DocsURL}})
+	var stream *streamError
+	if errors.As(err, &stream) {
+		result.Type = "error"
+	}
+	return errors.Join(textErr, writeJSON(streams.Out, result))
 }
 
 // Reported marks a failure whose diagnostic is already on screen, such as
@@ -79,25 +82,59 @@ type reportedError struct{ err error }
 func (e *reportedError) Error() string { return e.err.Error() }
 func (e *reportedError) Unwrap() error { return e.err }
 
-// ResultWritten marks a failure whose command already wrote its JSON result
-// on stdout, such as doctor's checks or a failed deployment's result. That
-// document already says what failed, so with --format json no error object
-// follows it and stdout stays one JSON value. The text on stderr and the
-// exit code are unchanged.
-func ResultWritten(err error) error {
+// PartialResult attaches the public portion of a command's result to a failure.
+func PartialResult(err error, result any) error {
 	if err == nil {
 		return nil
 	}
-	return &resultWrittenError{err: err}
+	return &partialResultError{err: err, result: result}
 }
 
-type resultWrittenError struct{ err error }
+type partialResultError struct {
+	err    error
+	result any
+}
 
-func (e *resultWrittenError) Error() string { return e.err.Error() }
-func (e *resultWrittenError) Unwrap() error { return e.err }
+func (e *partialResultError) Error() string { return e.err.Error() }
+func (e *partialResultError) Unwrap() error { return e.err }
+
+// StreamError marks a failure that ends an NDJSON stream.
+func StreamError(err error) error {
+	return &streamError{err: err}
+}
+
+type streamError struct{ err error }
+
+func (e *streamError) Error() string { return e.err.Error() }
+func (e *streamError) Unwrap() error { return e.err }
+
+// outputWriteError remembers that stdout already refused a JSON write. It may
+// have received some bytes, so the boundary only writes a stderr diagnostic.
+type outputWriteError struct{ err error }
+
+func (e *outputWriteError) Error() string { return "write JSON output: " + e.err.Error() }
+func (e *outputWriteError) Unwrap() error { return e.err }
+
+func writeJSON(out io.Writer, value any) error {
+	data, err := json.Marshal(value)
+	if err != nil {
+		return fmt.Errorf("encode JSON output: %w", err)
+	}
+	data = append(data, '\n')
+	n, err := out.Write(data)
+	if err == nil && n != len(data) {
+		err = io.ErrShortWrite
+	}
+	if err != nil {
+		return &outputWriteError{err: err}
+	}
+	return nil
+}
 
 type errorObject struct {
-	Error errorBody `json:"error"`
+	Type   string    `json:"type,omitempty"`
+	Error  errorBody `json:"error"`
+	Result any       `json:"result,omitempty"`
 }
 
 type errorBody struct {

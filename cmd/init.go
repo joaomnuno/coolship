@@ -149,7 +149,7 @@ directory as its root, which becomes the application's base directory.`,
 				} else if logs.noLogs {
 					deploy = append(deploy, "--no-logs")
 				}
-				return followUp(err, deploy)
+				return followUp(ui.PartialResult(err, result), deploy)
 			}
 			if err != nil {
 				return err

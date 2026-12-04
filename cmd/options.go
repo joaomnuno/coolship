@@ -15,6 +15,7 @@ import (
 type commandOptions struct {
 	service.Options
 	format  string
+	json    bool
 	noInput bool
 	quiet   bool
 	// verbosity is resolved once, before any command runs.
@@ -43,7 +44,7 @@ func (o *commandOptions) hintsShown(streams ui.Streams) bool {
 func globalArgs(root *cobra.Command) []string {
 	var args []string
 	root.PersistentFlags().VisitAll(func(flag *pflag.Flag) {
-		if flag.Name == "format" {
+		if flag.Name == "format" || flag.Name == "json" {
 			return
 		}
 		if !flag.Changed && (flag.Name != "target" || flag.Value.String() == "") {

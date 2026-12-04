@@ -40,6 +40,9 @@ status becomes coolship's.`,
 			return targetArg(options)(command, args[:dash])
 		},
 		RunE: func(command *cobra.Command, _ []string) error {
+			if options.format == "json" {
+				return inputError(fmt.Errorf("dev does not support JSON output; use --format human"))
+			}
 			dev.Options = options.Options
 			return app.Dev(command.Context(), dev, ui.NewRenderer(streams, options.format).DeploymentEvent)
 		},

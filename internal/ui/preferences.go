@@ -2,7 +2,6 @@ package ui
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -201,7 +200,7 @@ type PreferenceResult struct {
 // can read it with command substitution; JSON adds whether the file sets it.
 func (r *Renderer) PreferenceGet(result PreferenceResult) error {
 	if r.format == "json" {
-		return json.NewEncoder(r.streams.Out).Encode(result)
+		return writeJSON(r.streams.Out, result)
 	}
 	_, err := fmt.Fprintln(r.streams.Out, singleLine(result.Value))
 	return err
@@ -217,9 +216,9 @@ func (r *Renderer) PreferencesSaved(path string, changes []preferences.Change) e
 			results[i] = PreferenceResult{Key: change.Key, Value: change.Value, Set: !isAutoChange(change), Path: path}
 		}
 		if len(results) == 1 {
-			return json.NewEncoder(r.streams.Out).Encode(results[0])
+			return writeJSON(r.streams.Out, results[0])
 		}
-		return json.NewEncoder(r.streams.Out).Encode(results)
+		return writeJSON(r.streams.Out, results)
 	}
 	if !r.streams.ErrTerminal {
 		return nil

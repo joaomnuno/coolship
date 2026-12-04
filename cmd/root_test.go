@@ -1122,39 +1122,75 @@ func TestPreviewTakesThePositionalTargetLikeDeploy(t *testing.T) {
 	}
 }
 
-func TestFailedDeploymentStillPrintsItsJSONResult(t *testing.T) {
-	failure := &service.DeploymentError{DeploymentUUID: "d1", Err: errors.New("ended with status failed")}
-	app := fakeApplication{deploy: func(_ context.Context, options service.DeployOptions, _ service.Emitter) (service.DeployResult, error) {
-		return service.DeployResult{DeploymentUUID: "d1", Status: "failed", PullRequest: options.PullRequest}, failure
-	}}
-	for _, args := range [][]string{{"deploy"}, {"preview", "--pr", "4"}} {
-		t.Run(args[0], func(t *testing.T) {
-			// JSON: the result a caller needs to follow up, then the failure's exit status.
-			out, diagnostic, err := execute(t, app, append(args, "--format", "json")...)
-			if !errors.Is(err, failure) || ui.ExitCode(err) != 1 || diagnostic != "" {
-				t.Fatalf("stderr=%q err=%v code=%d", diagnostic, err, ui.ExitCode(err))
+func executeJSONBoundary(t *testing.T, app cmd.Application, args ...string) (string, string, error) {
+	t.Helper()
+	var out, diagnostic bytes.Buffer
+	streams := ui.Streams{Out: &out, Err: &diagnostic}
+	err := cmd.Execute(context.Background(), app, streams, "test-version", args)
+	if writeErr := ui.ReportError(streams, "json", err); writeErr != nil {
+		t.Fatal(writeErr)
+	}
+	return out.String(), diagnostic.String(), err
+}
+
+func TestDeploymentJSONFailureKeepsTheCauseAndPartialResult(t *testing.T) {
+	for _, tc := range []struct {
+		name, state, code string
+		cause             error
+		exit              int
+	}{
+		{"failed", "failed", "unclassified", errors.New("build failed"), 1},
+		{"timeout", "in_progress", "deployment_timeout", &service.TimeoutError{Timeout: time.Minute, Err: context.DeadlineExceeded}, 1},
+		{"interruption", "queued", "interrupted", context.Canceled, 130},
+		{"poll error", "queued", "unclassified", errors.New("read deployment: connection closed"), 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const url = "https://coolify.example.com/deployment/d1"
+			failure := &service.DeploymentError{DeploymentUUID: "d1", Err: tc.cause}
+			app := fakeApplication{deploy: func(_ context.Context, options service.DeployOptions, _ service.Emitter) (service.DeployResult, error) {
+				return service.DeployResult{DeploymentUUID: "d1", Status: tc.state, PullRequest: options.PullRequest, URL: url}, failure
+			}}
+			out, diagnostic, err := executeJSONBoundary(t, app, "--json", "preview", "--pr", "4")
+			var envelope struct {
+				Error  map[string]string
+				Result service.DeployResult
 			}
-			var result service.DeployResult
-			if err := json.Unmarshal([]byte(out), &result); err != nil || result.DeploymentUUID != "d1" || result.Status != "failed" {
-				t.Fatalf("result=%q err=%v", out, err)
-			}
-			if args[0] == "preview" && result.PullRequest != 4 {
-				t.Fatalf("pull request lost: %q", out)
-			}
-			// Human output keeps the diagnostic alone.
-			out, _, err = execute(t, app, args...)
-			if !errors.Is(err, failure) || out != "" {
-				t.Fatalf("human: out=%q err=%v", out, err)
+			decodeErr := json.Unmarshal([]byte(out), &envelope)
+			if !errors.Is(err, tc.cause) || ui.ExitCode(err) != tc.exit || diagnostic == "" || decodeErr != nil ||
+				envelope.Error["code"] != tc.code || envelope.Error["message"] == "" ||
+				envelope.Result.DeploymentUUID != "d1" || envelope.Result.Status != tc.state || envelope.Result.PullRequest != 4 || envelope.Result.URL != url {
+				t.Fatalf("stdout=%q stderr=%q err=%v decode=%v", out, diagnostic, err, decodeErr)
 			}
 		})
 	}
-	// Without a deployment UUID there is nothing to follow up on.
-	refused := errors.New("server did not confirm a deployment")
-	app.deploy = func(context.Context, service.DeployOptions, service.Emitter) (service.DeployResult, error) {
-		return service.DeployResult{}, refused
+}
+
+func TestJSONAliasConflictsAndDevRejectsItBeforeExecution(t *testing.T) {
+	app := fakeApplication{dev: func(context.Context, service.DevOptions, service.Emitter) error {
+		t.Fatal("dev resolved a child command in JSON mode")
+		return nil
+	}}
+	for _, args := range [][]string{{"--json", "dev", "--", "child"}, {"dev", "--format", "json"}, {"--format=human", "status", "--json"}, {"deploy", "--json", "--timeout", "0s"}} {
+		out, _, err := executeJSONBoundary(t, app, args...)
+		var envelope map[string]json.RawMessage
+		if !errors.Is(err, service.ErrInput) || json.Unmarshal([]byte(out), &envelope) != nil || envelope["error"] == nil || envelope["result"] != nil {
+			t.Errorf("%v: stdout=%q err=%v", args, out, err)
+		}
 	}
-	if out, _, err := execute(t, app, "deploy", "--format", "json"); !errors.Is(err, refused) || out != "" {
-		t.Fatalf("no uuid: out=%q err=%v", out, err)
+}
+
+func TestLogsJSONEndsWithAnErrorEvent(t *testing.T) {
+	app := fakeApplication{logs: func(_ context.Context, _ service.LogsOptions, emit service.Emitter) error {
+		if err := emit(service.Event{Type: "logs", Logs: "a line"}); err != nil {
+			return err
+		}
+		return context.Canceled
+	}}
+	out, _, err := executeJSONBoundary(t, app, "logs", "--json", "--follow")
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	if len(lines) != 2 || !json.Valid([]byte(lines[0])) || !json.Valid([]byte(lines[1])) ||
+		!strings.Contains(lines[0], `"type":"logs"`) || !strings.Contains(lines[1], `"type":"error"`) || !strings.Contains(lines[1], `"code":"interrupted"`) || ui.ExitCode(err) != 130 {
+		t.Fatalf("stdout=%q err=%v", out, err)
 	}
 }
 

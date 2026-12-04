@@ -51,23 +51,14 @@ implicit build logging. Explicit --logs still streams the log.`,
 	return command
 }
 
-// deploymentFailure returns the failure after writing what a reader needs to
-// follow up: once a deployment has a UUID, --format json prints the result
-// with its last observed status and URL even though the command fails, and
-// human output names the deployment's Coolify page on stderr, where the log
-// and the retry live. The exit status is the failure's either way.
+// deploymentFailure keeps the observed result with the error. The executable
+// writes a single JSON document with both, or a stderr diagnostic in text mode.
 func deploymentFailure(renderer *ui.Renderer, format string, result service.DeployResult, err error) error {
 	if result.DeploymentUUID == "" {
 		return err
 	}
-	// The failure is what the caller must learn; a lost write cannot displace it.
-	if format == "json" {
-		// The result is stdout's one JSON value; no error object follows it.
-		if renderer.Deploy(result) == nil {
-			return ui.ResultWritten(err)
-		}
-	} else if result.URL != "" {
+	if format != "json" && result.URL != "" {
 		_ = renderer.DeploymentPage(result.URL)
 	}
-	return err
+	return ui.PartialResult(err, result)
 }

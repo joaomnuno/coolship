@@ -35,6 +35,9 @@ func Execute(ctx context.Context, app Application, streams ui.Streams, version s
 	if err == nil {
 		return nil
 	}
+	if command != nil && commandPath(root, command) == "logs" {
+		err = ui.StreamError(err)
+	}
 	f := &fixer{app: app, streams: streams, version: version, opts: opts, config: collectSettings(opts),
 		root: root, command: command, args: args}
 	var follow *followUpError
@@ -132,7 +135,8 @@ func (f *fixer) eligible() bool {
 	format := f.root.PersistentFlags().Lookup("format")
 	noInput, _ := f.root.PersistentFlags().GetBool("no-input")
 	quiet, _ := f.root.PersistentFlags().GetBool("quiet")
-	if noInput || quiet {
+	jsonOutput, _ := f.root.PersistentFlags().GetBool("json")
+	if noInput || quiet || jsonOutput {
 		return false
 	}
 	if format == nil || format.Value.String() != "human" || !f.streams.Interactive || !f.config.preferences.Preferences.HintsEnabled() {

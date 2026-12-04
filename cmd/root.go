@@ -149,6 +149,12 @@ logs of that application.`,
 		Args:          unknownSubcommand,
 		RunE:          func(command *cobra.Command, _ []string) error { return command.Help() },
 		PersistentPreRunE: func(command *cobra.Command, _ []string) error {
+			if options.json {
+				if command.Flags().Changed("format") && options.format != "json" {
+					return inputError(fmt.Errorf("--json conflicts with --format %s", options.format))
+				}
+				options.format = "json"
+			}
 			if options.format != "human" && options.format != "json" {
 				return inputError(fmt.Errorf("unsupported format %q; use human or json", options.format))
 			}
@@ -188,6 +194,7 @@ logs of that application.`,
 	root.PersistentFlags().StringVarP(&options.Environment, "environment", "e", "", "Remote environment name for this invocation")
 	root.PersistentFlags().StringVarP(&options.Target, "target", "t", "", "Named target in a monorepo configuration ([apps.<name>])")
 	root.PersistentFlags().StringVar(&options.format, "format", "human", "Output format: human or json (logs uses NDJSON)")
+	root.PersistentFlags().BoolVar(&options.json, "json", false, "Use JSON output, equivalent to --format json")
 	root.PersistentFlags().BoolVar(&options.noInput, "no-input", false, "Do not prompt for input")
 	root.PersistentFlags().BoolVar(&options.quiet, "quiet", false, "Suppress optional progress, hints, and update notices")
 	// The executable reads --no-color from the arguments before the command
