@@ -706,6 +706,14 @@ func (r *Renderer) Unlink(result service.UnlinkResult) error {
 	if r.format == "json" {
 		return json.NewEncoder(r.streams.Out).Encode(result)
 	}
+	if result.All {
+		_, err := fmt.Fprintf(r.streams.Out, "Unlinked every binding in %s\n", singleLine(result.Path))
+		return err
+	}
+	if len(result.Targets) > 0 {
+		_, err := fmt.Fprintf(r.streams.Out, "Unlinked %s from %s\n", singleLine(result.Targets[0]), singleLine(result.Path))
+		return err
+	}
 	_, err := fmt.Fprintf(r.streams.Out, "Unlinked %s\n", singleLine(result.Path))
 	return err
 }
@@ -727,6 +735,10 @@ func (r *Renderer) Delete(result service.DeleteResult) error {
 		}
 	}
 	if result.Unlinked != "" {
+		if result.Target.Target != "" && result.Target.Target != "default" {
+			_, err := fmt.Fprintf(r.streams.Out, "Unlinked %s from %s\n", singleLine(result.Target.Target), singleLine(result.Unlinked))
+			return err
+		}
 		if _, err := fmt.Fprintf(r.streams.Out, "Unlinked %s\n", singleLine(result.Unlinked)); err != nil {
 			return err
 		}
@@ -744,6 +756,7 @@ func (r *Renderer) Config(result service.ConfigResult) error {
 	b := result.Binding
 	rows := [][2]string{
 		{"Configuration", result.ConfigPath},
+		{"Binding", result.BindingStatus},
 		{"Git root", result.GitRoot},
 		{"Target", result.Target},
 		{"Application root", result.AppRoot},
@@ -1042,6 +1055,11 @@ func (r *Renderer) Login(result service.LoginResult) error {
 	if r.format == "json" {
 		return json.NewEncoder(r.streams.Out).Encode(result)
 	}
+	if result.Unchanged {
+		_, err := fmt.Fprintf(r.streams.Out, "Verified saved context %s (%s) as team %s on Coolify %s\n",
+			singleLine(result.Name), singleLine(result.URL), singleLine(result.Team), singleLine(result.Server))
+		return err
+	}
 	verb := "Logged in to"
 	if result.Replaced {
 		verb = "Updated"
@@ -1067,9 +1085,11 @@ func (r *Renderer) LoginAfterForm(result service.LoginResult) error {
 	verb := "Logged in to"
 	if result.Replaced {
 		verb = "Updated"
+	} else if result.Unchanged {
+		verb = "Verified saved context"
 	}
 	suffix := "."
-	if result.Default {
+	if result.Default && !result.Unchanged {
 		suffix = ", now the default."
 	}
 	_, err := fmt.Fprintf(r.streams.Out, "%s %s%s\n", verb, r.out.apply(bold, singleLine(result.Name)), suffix)

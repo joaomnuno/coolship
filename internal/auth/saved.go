@@ -11,6 +11,7 @@ import (
 type Match struct {
 	Names     []string // contexts whose URL is the one asked about, in file order
 	Duplicate string   // the context among them holding the same token, or ""
+	Matching  []string // all contexts holding the same URL and token
 }
 
 // FindLogin reads the Coolify CLI configuration the way Save does: a missing
@@ -37,8 +38,11 @@ func FindLogin(path, address, token string) (Match, error) {
 			continue
 		}
 		match.Names = append(match.Names, name)
-		if saved, _ := instance["token"].(string); token != "" && match.Duplicate == "" && strings.TrimSpace(saved) == token {
-			match.Duplicate = name
+		if token != "" && sameLogin(instance, address, token) {
+			if match.Duplicate == "" {
+				match.Duplicate = name
+			}
+			match.Matching = append(match.Matching, name)
 		}
 	}
 	return match, nil

@@ -71,18 +71,19 @@ func resolveVersion(built string, info *debug.BuildInfo, ok bool) string {
 func run() int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	// Preferences are read once before deciding how each stream will render.
+	prefs := preferences.Discover(os.Getenv)
+	args := os.Args[1:]
+	jsonOutput := jsonFormat(args)
+	outTerminal, errTerminal := isTerminal(os.Stdout), isTerminal(os.Stderr)
 	streams := ui.Streams{In: os.Stdin, Out: os.Stdout, Err: os.Stderr, Interactive: interactive(),
-		ColorOut:    colorEnabled(isTerminal(os.Stdout), os.Getenv, os.Args[1:]),
-		ColorErr:    colorEnabled(isTerminal(os.Stderr), os.Getenv, os.Args[1:]),
-		OutTerminal: isTerminal(os.Stdout), ErrTerminal: isTerminal(os.Stderr), Width: terminalWidth(os.Stdout),
+		ColorOut:    !jsonOutput && colorEnabled(outTerminal, prefs.Preferences.Color, os.Getenv, args),
+		ColorErr:    colorEnabled(errTerminal, prefs.Preferences.Color, os.Getenv, args),
+		OutTerminal: outTerminal, ErrTerminal: errTerminal, Width: terminalWidth(os.Stdout),
 		// The command tree sets the level from --verbose, --debug,
 		// COOLSHIP_VERBOSITY, or the preferences before any backend exists.
 		Trace: ui.NewTrace(os.Stderr)}
 	runner := process.New(os.Stdin, os.Stdout, os.Stderr)
-	// Preferences are read once here; a broken file becomes a warning the
-	// command tree prints, never a failure. The service gets the same
-	// report so Config assembles it into the result without a second read.
-	prefs := preferences.Discover(os.Getenv)
 	app := service.New(service.Dependencies{
 		NewBackend: func(credentials auth.Credentials) (service.Backend, error) {
 			return newBackend(credentials, streams.Trace)
@@ -103,12 +104,12 @@ func run() int {
 	resolved := resolveVersion(version, info, ok)
 	// The release check runs beside the command and is abandoned, not
 	// waited for, when the command finishes first.
-	notifier := updateNotifier(prefs, resolved, os.Getenv, isTerminal(os.Stderr), os.Args[1:])
+	notifier := updateNotifier(prefs, resolved, os.Getenv, errTerminal, args)
 	if notifier != nil {
 		notifier.Start(ctx)
 	}
 	// A failure Coolship can set right is offered a fix in there, once.
-	err := cmd.Execute(ctx, app, streams, resolved, os.Args[1:], cmd.WithOpener(ui.OpenBrowser), cmd.WithEnvironment(os.Getenv),
+	err := cmd.Execute(ctx, app, streams, resolved, args, cmd.WithOpener(ui.OpenBrowser), cmd.WithEnvironment(os.Getenv),
 		cmd.WithPreferences(prefs))
 	// Repeated request lines still held back are summarized before anything
 	// else reaches stderr.
@@ -116,7 +117,7 @@ func run() int {
 	if err != nil {
 		// A failed diagnostic write cannot be reported anywhere else.
 		format := "human"
-		if jsonFormat(os.Args[1:]) {
+		if jsonOutput {
 			format = "json"
 		}
 		_ = ui.ReportError(streams, format, err)
@@ -208,10 +209,9 @@ func interactive() bool {
 	return isTerminal(os.Stdin) && isTerminal(os.Stderr)
 }
 
-// colorEnabled decides ANSI styling for one stream. Styling needs a terminal
-// on that stream, and is turned off by NO_COLOR (https://no-color.org), a dumb
-// terminal, CI, or --no-color. Only this function decides; ui receives the
-// result as a capability and never inspects the environment.
+// colorEnabled decides ANSI styling for one stream. Auto follows the terminal,
+// always includes pipes, and never disables styling. NO_COLOR, TERM=dumb, CI,
+// and --no-color override the preference.
 //
 // This scan happens on raw argv, before Cobra/pflag parse the command line,
 // so --no-color=VALUE is decoded the same way pflag decodes any bool flag:
@@ -219,8 +219,8 @@ func interactive() bool {
 // 0/f/F/FALSE/false/False. An explicit false form (or a value ParseBool does
 // not recognize) leaves color as-is rather than forcing it off, and a later
 // occurrence overrides an earlier one, matching how repeated flags behave.
-func colorEnabled(terminal bool, env func(string) string, args []string) bool {
-	if !terminal || env("NO_COLOR") != "" || env("TERM") == "dumb" || env("CI") != "" {
+func colorEnabled(terminal bool, setting string, env func(string) string, args []string) bool {
+	if setting == preferences.ColorNever || env("NO_COLOR") != "" || env("TERM") == "dumb" || env("CI") != "" {
 		return false
 	}
 	optOut := false
@@ -239,7 +239,7 @@ func colorEnabled(terminal bool, env func(string) string, args []string) bool {
 			continue
 		}
 	}
-	return !optOut
+	return !optOut && (terminal || setting == preferences.ColorAlways)
 }
 
 // isTerminal asks the terminal driver, not the file mode: /dev/null is a

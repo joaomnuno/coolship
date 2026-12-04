@@ -247,7 +247,7 @@ func TestErrorsAndPromptsAreStyledOnStderr(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("ok=%v err=%v", ok, err)
 	}
-	if !strings.HasPrefix(diagnostic.String(), "\x1b[1mDelete /p/coolship.toml?\x1b[m\n") || !strings.HasSuffix(diagnostic.String(), "\x1b[1mConfirm [y/N]:\x1b[m ") {
+	if !strings.HasPrefix(diagnostic.String(), "\x1b[1mRemove bindings from /p/coolship.toml?\x1b[m\n") || !strings.HasSuffix(diagnostic.String(), "\x1b[1mConfirm [y/N]:\x1b[m ") {
 		t.Fatalf("confirm prompt = %q", diagnostic.String())
 	}
 }

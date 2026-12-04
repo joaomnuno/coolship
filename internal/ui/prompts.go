@@ -201,7 +201,7 @@ func selectionFlags(kind string) string {
 	}
 }
 
-// ConfirmUnlink requires an explicit yes before the binding file is deleted.
+// ConfirmUnlink requires an explicit yes before the listed bindings are removed.
 func (p *Prompter) ConfirmUnlink(ctx context.Context, plan service.UnlinkPlan) (bool, error) {
 	if err := ctx.Err(); err != nil {
 		return false, err
@@ -209,7 +209,7 @@ func (p *Prompter) ConfirmUnlink(ctx context.Context, plan service.UnlinkPlan) (
 	if !p.streams.Interactive {
 		return false, &service.InputError{Err: errors.New("unlinking requires --yes when input is noninteractive")}
 	}
-	if _, err := fmt.Fprintln(p.streams.Err, p.question("Delete "+singleLine(plan.Path)+"?")); err != nil {
+	if _, err := fmt.Fprintln(p.streams.Err, p.question("Remove bindings from "+singleLine(plan.Path)+"?")); err != nil {
 		return false, err
 	}
 	if len(plan.Targets) == 0 {
@@ -218,7 +218,7 @@ func (p *Prompter) ConfirmUnlink(ctx context.Context, plan service.UnlinkPlan) (
 			return false, err
 		}
 	} else {
-		if _, err := fmt.Fprintf(p.streams.Err, "Every target in it is removed (%d):\n", len(plan.Targets)); err != nil {
+		if _, err := fmt.Fprintf(p.streams.Err, "Targets to remove (%d):\n", len(plan.Targets)); err != nil {
 			return false, err
 		}
 		for _, target := range plan.Targets {
@@ -480,7 +480,11 @@ func (p *Prompter) ConfirmDelete(ctx context.Context, plan service.DeletePlan) (
 		return false, err
 	}
 	if plan.ConfigPath != "" {
-		if _, err := fmt.Fprintf(p.streams.Err, "  %-12s %s is deleted too\n", "Binding:", singleLine(plan.ConfigPath)); err != nil {
+		binding := "Selected binding"
+		if plan.Target.Target != "" && plan.Target.Target != "default" {
+			binding = singleLine(plan.Target.Target)
+		}
+		if _, err := fmt.Fprintf(p.streams.Err, "  %-12s %s in %s is removed too\n", "Binding:", binding, singleLine(plan.ConfigPath)); err != nil {
 			return false, err
 		}
 	}

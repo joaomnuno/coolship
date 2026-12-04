@@ -77,6 +77,28 @@ func TestDeleteKeepsVolumesOnRequestAndRemovesTheBindingWithUnlink(t *testing.T)
 	}
 }
 
+func TestDeleteUnlinkPreservesSiblingBindings(t *testing.T) {
+	dir := unlinkedDirectory(t)
+	path := filepath.Join(dir, "coolship.toml")
+	sibling := "# Other application\n[apps.web]\nproject = 'Personal'\nenvironment = 'production'\napplication = 'web'\ndev = 'make dev'\n"
+	source := "version = 1\n[apps.api]\nproject = 'Personal'\nenvironment = 'production'\napplication = 'api'\n\n" + sibling
+	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+		t.Fatal(err)
+	}
+	f := newBackend()
+	app, _, _ := testApp(f)
+	result, err := app.Delete(context.Background(), DeleteOptions{
+		Options: Options{CWD: dir, Target: "api"}, Yes: true, Unlink: true,
+	}, nil, nil)
+	if err != nil || result.Unlinked != path || f.calls["delete"] != 1 {
+		t.Fatalf("delete: %+v (%v), calls %v", result, err, f.calls)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || strings.Contains(string(data), "[apps.api]") || !strings.HasSuffix(string(data), sibling) {
+		t.Fatalf("unexpected configuration: %s (%v)", data, err)
+	}
+}
+
 func TestDeleteReportsAKeptBindingAsAWarningBecauseTheApplicationIsAlreadyGone(t *testing.T) {
 	f := newBackend()
 	app, _, _ := testApp(f)

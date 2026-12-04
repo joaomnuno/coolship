@@ -114,8 +114,33 @@ func TestColorEnabledNeedsTerminalAndNoOptOut(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			env := func(key string) string { return test.env[key] }
-			if got := colorEnabled(test.terminal, env, test.args); got != test.want {
+			if got := colorEnabled(test.terminal, preferences.ColorAuto, env, test.args); got != test.want {
 				t.Errorf("colorEnabled(%v, %v, %v) = %v, want %v", test.terminal, test.env, test.args, got, test.want)
+			}
+		})
+	}
+}
+
+func TestSavedColorPreference(t *testing.T) {
+	tests := []struct {
+		name, setting string
+		terminal      bool
+		env           map[string]string
+		args          []string
+		want          bool
+	}{
+		{name: "always on a pipe", setting: preferences.ColorAlways, want: true},
+		{name: "never on a terminal", setting: preferences.ColorNever, terminal: true},
+		{name: "no color environment", setting: preferences.ColorAlways, env: map[string]string{"NO_COLOR": "1"}},
+		{name: "dumb terminal", setting: preferences.ColorAlways, terminal: true, env: map[string]string{"TERM": "dumb"}},
+		{name: "CI", setting: preferences.ColorAlways, terminal: true, env: map[string]string{"CI": "1"}},
+		{name: "no color flag", setting: preferences.ColorAlways, args: []string{"--no-color"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			env := func(key string) string { return tt.env[key] }
+			if got := colorEnabled(tt.terminal, tt.setting, env, tt.args); got != tt.want {
+				t.Fatalf("color enabled = %v, want %v", got, tt.want)
 			}
 		})
 	}

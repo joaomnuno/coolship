@@ -3,7 +3,9 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -22,8 +24,17 @@ func NormalizeInstanceURL(raw string) (string, error) {
 
 // SuggestContextName proposes a name for the instance at address: "cloud"
 // for Coolify Cloud, otherwise the first label of the host, so
-// coolify.example.com becomes "coolify". A name already saved gains a number.
+// coolify.example.com becomes "coolify". Names saved for other URLs add a suffix.
 func SuggestContextName(address string, saved []SavedContext) string {
+	return suggestContextName(address, saved, true)
+}
+
+// SuggestNewContextName never offers a name that already exists.
+func SuggestNewContextName(address string, saved []SavedContext) string {
+	return suggestContextName(address, saved, false)
+}
+
+func suggestContextName(address string, saved []SavedContext, reuse bool) string {
 	name := ""
 	if normalized, err := NormalizeInstanceURL(address); err == nil && normalized == CloudURL {
 		name = "cloud"
@@ -36,9 +47,11 @@ func SuggestContextName(address string, saved []SavedContext) string {
 	if name == "" {
 		return ""
 	}
+	normalized, _ := NormalizeInstanceURL(address)
 	taken := map[string]bool{}
 	for _, existing := range saved {
-		taken[existing.Name] = true
+		existingURL, _ := NormalizeInstanceURL(existing.URL)
+		taken[existing.Name] = !reuse || existingURL != normalized
 	}
 	candidate := name
 	for n := 2; taken[candidate]; n++ {
@@ -80,8 +93,7 @@ func (a *App) CheckInstance(ctx context.Context, raw string) (string, error) {
 }
 
 // CheckLogin is a login's second check, made before anything is written: the
-// context name and token are well formed, the file does not already hold this
-// URL with this token, and the server accepts the token (GET /version, then
+// context name and token are well formed and the server accepts the token (GET /version, then
 // the token's team). options.URL must have passed CheckInstance.
 func (a *App) CheckLogin(ctx context.Context, options LoginOptions) (LoginCheck, error) {
 	if err := ctx.Err(); err != nil {
@@ -102,8 +114,16 @@ func (a *App) CheckLogin(ctx context.Context, options LoginOptions) (LoginCheck,
 	if err != nil {
 		return LoginCheck{}, input(err)
 	}
-	if match.Duplicate != "" && !a.makesDefault(options, match.Duplicate) {
+	same := loginMatches(match, options.Name)
+	if match.Duplicate != "" && !same {
 		return LoginCheck{}, input(&auth.DuplicateLoginError{Name: match.Duplicate, URL: address})
+	}
+	if !same && !options.Replace {
+		for _, saved := range a.SavedContexts(options.ConfigPath) {
+			if saved.Name == options.Name {
+				return LoginCheck{}, input(fmt.Errorf("%w: %q; pass --replace to change it", auth.ErrContextExists, options.Name))
+			}
+		}
 	}
 	backend, err := a.backend(auth.Credentials{Name: options.Name, URL: address, Token: token})
 	if err != nil {
@@ -120,14 +140,8 @@ func (a *App) CheckLogin(ctx context.Context, options LoginOptions) (LoginCheck,
 	return LoginCheck{Server: version, Team: team.Name}, nil
 }
 
-// makesDefault reports whether saving a login the file already holds under
-// duplicate still changes something: --default for that same context when it
-// is not the default yet.
-func (a *App) makesDefault(options LoginOptions, duplicate string) bool {
-	if !options.Default || options.Name != duplicate {
-		return false
-	}
-	return a.deps.InspectCredentials(auth.Options{ConfigPath: options.ConfigPath}).Default != duplicate
+func loginMatches(match auth.Match, name string) bool {
+	return match.Duplicate == name || slices.Contains(match.Matching, name)
 }
 
 // SaveLogin writes a checked login to the Coolify CLI configuration, so both
@@ -142,18 +156,31 @@ func (a *App) SaveLogin(ctx context.Context, options LoginOptions, check LoginCh
 		return LoginResult{}, input(err)
 	}
 	token := strings.TrimSpace(options.Token)
+	match, err := a.deps.FindLogin(options.ConfigPath, address, token)
+	if err != nil {
+		return LoginResult{}, input(err)
+	}
+	same := loginMatches(match, options.Name)
+	before := a.deps.InspectCredentials(auth.Options{ConfigPath: options.ConfigPath})
+	if same && (!options.Default || before.Default == options.Name) {
+		return LoginResult{Name: options.Name, URL: address, Path: before.Path, Default: before.Default == options.Name,
+			Server: check.Server, Team: check.Team, Unchanged: true}, nil
+	}
 	replaced := false
-	for _, saved := range a.SavedContexts(options.ConfigPath) {
+	for _, saved := range before.Instances {
 		if saved.Name == options.Name {
-			replaced = true
+			replaced = !same
 		}
 	}
-	path, err := a.deps.SaveCredentials(options.ConfigPath, auth.Stored{Name: options.Name, URL: address, Token: token}, options.Default)
+	path, err := a.deps.SaveCredentials(options.ConfigPath, auth.Stored{Name: options.Name, URL: address, Token: token, Replace: options.Replace}, options.Default)
 	if err != nil {
 		return LoginResult{}, input(err)
 	}
 	saved := a.deps.InspectCredentials(auth.Options{ConfigPath: path})
-	return LoginResult{Name: options.Name, URL: address, Path: path, Default: saved.Default == options.Name, Server: check.Server, Team: check.Team, Replaced: replaced}, nil
+	isDefault := saved.Default == options.Name
+	defaultChanged := isDefault && before.Default != options.Name
+	return LoginResult{Name: options.Name, URL: address, Path: path, Default: isDefault, Server: check.Server, Team: check.Team,
+		Replaced: replaced, Unchanged: same && !defaultChanged, DefaultChanged: defaultChanged}, nil
 }
 
 // Login runs a whole login without asking anything: the instance check, the
@@ -165,6 +192,9 @@ func (a *App) Login(ctx context.Context, options LoginOptions) (LoginResult, err
 		return LoginResult{}, err
 	}
 	options.URL = address
+	if options.Name == "" {
+		options.Name = SuggestContextName(address, a.SavedContexts(options.ConfigPath))
+	}
 	check, err := a.CheckLogin(ctx, options)
 	if err != nil {
 		return LoginResult{}, err

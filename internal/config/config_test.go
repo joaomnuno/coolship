@@ -42,7 +42,7 @@ func TestStrictSchema(t *testing.T) {
 		"unknown version":    strings.Replace(valid, "version = 1", "version = 2", 1),
 		"missing version":    strings.Replace(valid, "version = 1", "", 1),
 		"invalid type":       strings.Replace(valid, "version = 1", "version = '1'", 1),
-		"missing binding":    "version = 1",
+		"empty binding":      "version = 1\n[project]",
 		"missing selector":   strings.Replace(valid, "application = \"web\"", "application = ''", 1),
 		"duplicate key":      valid + "application = 'other'",
 		"root escapes":       valid + "root = '../outside'",

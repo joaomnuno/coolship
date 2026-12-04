@@ -20,13 +20,13 @@ The first milestone validates the architecture through `link`, `status`, `deploy
 - [x] Run tests, race detection, vet, build, and command smoke checks.
 - [x] Update README and architecture to reflect implemented behavior; commit and push the milestone.
 
-At this milestone `link`, `status`, `deploy`, and `logs` worked end to end against a controlled server only. Milestone 2 then verified them, and every later command, against a live Coolify instance, first 4.3.18, later 4.3.23, and the core suite again on 4.4.0; README and `ARCHITECTURE.md` section 10 record the supported baseline and its limits.
+At this milestone `link`, `status`, `deploy`, and `logs` worked end to end against a controlled server only. Milestone 2 then verified them, and every later command, against a live Coolify instance, first 4.3.18, later 4.3.23, and the core suite again on 4.4.0 and 4.7.10; README and `ARCHITECTURE.md` section 10 record the supported baseline and its limits.
 
 ## Milestone 2: the rest of the brief, verified live
 
-Every command from the brief is implemented and verified against a live Coolify instance — 4.3.18 at this milestone, re-verified on 4.3.23, with the core suite again on 4.4.0 — using a purpose-built public example repository and an isolated project on that instance.
+Every command from the brief is implemented and verified against a live Coolify instance — 4.3.18 at this milestone, re-verified on 4.3.23, with the core suite again on 4.4.0 and 4.7.10 — using a purpose-built public example repository and an isolated project on that instance.
 
-- [x] Validate against a live Coolify instance and record a supported server baseline (established on 4.3.18, re-verified on 4.3.23 and 4.4.0).
+- [x] Validate against a live Coolify instance and record a supported server baseline (established on 4.3.18, re-verified on 4.3.23, 4.4.0, and 4.7.10).
 - [x] Fix what live validation found: log follow across snapshots without a final newline, interrupt reporting.
 - [x] Stream build logs during deployment observation.
 - [x] Add `open`, `unlink`, `config`, and `doctor`.
@@ -51,6 +51,12 @@ This milestone shipped in v0.4.0 on 2026-09-16.
 - [x] Preferences at `~/.config/coolship/preferences.toml`; credentials stay in Coolify CLI's shared file (the file is read and shown by `config`; verbosity and build logs consume it, color not yet).
 - [x] Help in five Cobra groups (Get started, Ship, Run, Configure, Maintain); every invocation stays flat.
 - [x] `coolship ui`: a draft menu with the target, status, and last deployment above the verbs in the same groups (shipped as an experimental command; its keys and layout may change, and it may be removed).
+
+## Beta CLI consistency
+
+- [x] Scope unlink to the selected binding and preserve local settings and TOML formatting during relink. [#113](https://github.com/joaomnuno/coolship/issues/113) · [#114](https://github.com/joaomnuno/coolship/issues/114)
+- [x] Record the proposed beta CLI contract, apply saved color preferences, show unlinked config, and make verified logins idempotent. [#111](https://github.com/joaomnuno/coolship/issues/111)
+- [ ] Apply the shared selector, input, and output rules across commands, then run the release matrix and publish the beta migration guide. [#111](https://github.com/joaomnuno/coolship/issues/111)
 
 ## Milestone 4: secure credentials and stack services (v0.5)
 
@@ -167,6 +173,7 @@ These are ideas for where Coolship could go, not commitments. None of them has a
 - `coolship ui` grown from a menu into a live view of logs, deployments, and rollbacks. This would change the menu's definition in `CONTEXT.md`.
 - Backups and restores for declared databases, built on Coolify's scheduled backups.
 - A view of resource usage for the target and its services.
+- Application container commands through Coolify’s authenticated terminal API once it is available in a stable release and verified. The endpoint is present in Coolify 4.8.0-rc.1 and absent on the verified 4.7.10 baseline. [#130](https://github.com/joaomnuno/coolship/issues/130)
 - Secrets pulled from 1Password, Doppler, or SOPS into Coolify variables, following the same scope and prune rules as `env push`.
 
 ### Trust and reach
