@@ -21,14 +21,11 @@ func newEnvCommand(app Application, options *commandOptions, streams ui.Streams,
 	group := &cobra.Command{
 		Use:   "env",
 		Short: "Synchronize a local .env file with the linked application's variables",
-		Long: `Pull, compare, and push environment variables between a local dotenv file and
-the linked application.
-
-Coolify keeps two scopes per application: the variables regular deployments
-see, and a separate copy used by preview deployments. Commands act on the
-regular scope unless --preview is given. Values are masked in output unless
---show-values is given. Shared references such as {{team.NAME}} are synced as
-references, never as the values they resolve to.`,
+		Long: `Synchronize dotenv with Coolify. Use --preview for preview variables and
+--file - to stream dotenv on stdin or stdout.`,
+		Example: `  coolship env pull --target web --file - > .env.local
+  coolship env diff --target web --file - --json < .env.local
+  coolship env push --target web --file - --no-input --yes < .env.local`,
 		Args:        unknownSubcommand,
 		RunE:        func(command *cobra.Command, _ []string) error { return command.Help() },
 		Annotations: map[string]string{menuAnnotation: menuSubcommandsOnly},
@@ -41,7 +38,9 @@ references, never as the values they resolve to.`,
 		Use:         "diff",
 		Annotations: map[string]string{targetAnnotation: targetFlag},
 		Short:       "Compare the local file with the remote variables",
-		Args:        noArgs,
+		Example: `  coolship env diff --target web
+  coolship env diff --target web --file - --json < .env.local`,
+		Args: noArgs,
 		RunE: func(command *cobra.Command, _ []string) error {
 			env.Options = options.Options
 			if env.File == "-" {
@@ -67,10 +66,10 @@ references, never as the values they resolve to.`,
 		Use:         "pull",
 		Annotations: map[string]string{targetAnnotation: targetFlag},
 		Short:       "Write the remote variables into the local file",
-		Long: `Write the remote variables into the local file, creating it with private
-permissions. Keys that exist only locally are kept, comments and ordering are
-preserved, and values Coolify withholds are noted rather than invented.
-Use --file - to write dotenv to stdout. The output may contain secrets.`,
+		Long: `Write remote variables to the local file or to stdout with --file -.
+Dotenv output may contain secrets.`,
+		Example: `  coolship env pull --target web
+  coolship env pull --target web --file - > .env.local`,
 		Args: noArgs,
 		RunE: func(command *cobra.Command, _ []string) error {
 			env.Options = options.Options
@@ -90,11 +89,10 @@ Use --file - to write dotenv to stdout. The output may contain secrets.`,
 		Use:         "push",
 		Annotations: map[string]string{targetAnnotation: targetFlag},
 		Short:       "Apply the local file to the remote variables",
-		Long: `Create and update remote variables from the local file. Keys that exist only
-remotely are left in place unless --prune is given. A key whose remote value is
-withheld is overwritten only with --force. Changes take effect on the next
-deployment. Use --file - to read dotenv from stdin, with --yes and without
---prune.`,
+		Long: `Apply local dotenv values to Coolify. Use --file - to read stdin with --yes.
+Pruning requires a file on disk.`,
+		Example: `  coolship env push --target web --dry-run --json
+  coolship env push --target web --file - --no-input --yes < .env.local`,
 		Args: noArgs,
 		RunE: func(command *cobra.Command, _ []string) error {
 			env.Options = options.Options

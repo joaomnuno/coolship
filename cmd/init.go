@@ -20,62 +20,12 @@ func newInitCommand(app Application, options *commandOptions, streams ui.Streams
 		Use:         "init",
 		Annotations: map[string]string{targetAnnotation: targetFlag},
 		Short:       "Create a Coolify application for this repository, then link it",
-		Long: `Create a Coolify application from this repository's Git remote and write
-coolship.toml for it, exactly as link would.
-
-The repository and branch are read from Git (the origin remote and the
-checked-out branch) unless --repo and --branch say otherwise. The build pack
-is detected from the application root the way Coolify's own form would, named
-with --build-pack, or picked by naming --dockerfile or --compose-file (or
---compose-domain) alone:
-
-  railpack       Coolify's default: detects the language and builds an
-                 image. --install-command, --build-command, and
-                 --start-command override what it detects; --static serves
-                 the build output with nginx from --publish-dir (/dist).
-  nixpacks       the same, through Nixpacks.
-  static         serves the files as they are, with no build; chosen when
-                 the root has an index.html and no package.json.
-  dockerfile     builds the Dockerfile in the root, or the one --dockerfile
-                 names.
-  dockercompose  runs the compose file in the root (docker-compose.yaml,
-                 docker-compose.yml, compose.yaml, or compose.yml, or the
-                 one --compose-file names). Each service that should be
-                 reachable takes a domain with --compose-domain SERVICE=URL;
-                 without one, set them afterwards with
-                 coolship domain set SERVICE=URL. Ports come from the
-                 compose file, so --port does not apply.
-
---port is what the application listens on: 3000 for a Railpack or Nixpacks
-build, 80 for a Dockerfile or a static site unless you say otherwise. Check
-it: Coolify routes traffic there.
-
-How Coolify clones is decided by --source. The default, auto, checks whether
-the remote can be read without credentials: a public repository is cloned
-anonymously, and a private one needs one of the sources Coolify supports,
-which you are asked to choose (or must name with --source when input is
-noninteractive). --source public skips that check and clones anonymously:
-
-  github-app  a GitHub App installed on the repository and registered in
-              Coolify. Pick it with --github-app NAME, or from a list. The
-              app's access to the repository is checked through Coolify
-              before anything is created, and so is the branch when the
-              app's listing of them is complete.
-  deploy-key  an SSH key Coolify holds, registered on the repository as a
-              read-only deploy key. Pick an existing key with --deploy-key
-              NAME, or from a list. --create-deploy-key NAME generates a new
-              key, stores it in Coolify, prints its public half once, and
-              stops: add that public key to the repository, then run init
-              again with --deploy-key NAME. A deploy key clones over SSH, so
-              the remote is stored in its SSH form.
-
-The plan is shown and confirmed before anything is created, or requires
---yes when input is noninteractive. Nothing is deployed unless --deploy is
-given, which then waits for the first deployment like deploy does. A
-directory that is already linked is refused; use link to change a binding.
-
-In a monorepo, --target NAME writes an [apps.NAME] table with the current
-directory as its root, which becomes the application's base directory.`,
+		Long: `Create a Coolify application from this repository's Git remote and link it.
+See https://coolship.itrocas.com/docs/commands/init#build-packs for build-pack
+detection, ports, and Compose configuration.`,
+		Example: `  coolship init
+  coolship init --target web --project Personal --source public --dry-run --no-input --json
+  coolship init --project Personal --source public --build-pack dockerfile --no-input --yes`,
 		Args: noArgs,
 		RunE: func(command *cobra.Command, _ []string) error {
 			if create.Timeout <= 0 {

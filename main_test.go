@@ -1,12 +1,22 @@
 package main
 
 import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/joaomnuno/coolship/cmd"
 	"github.com/joaomnuno/coolship/internal/preferences"
+	"github.com/joaomnuno/coolship/internal/service"
+	"github.com/joaomnuno/coolship/internal/ui"
 	"github.com/joaomnuno/coolship/internal/update"
 )
 
@@ -169,4 +179,131 @@ func TestIsTerminalRejectsDevNullAndPipes(t *testing.T) {
 	if isTerminal(nil) {
 		t.Fatal("no file counts as a terminal")
 	}
+}
+
+func TestReleasedBuildKeepsHelpAndCompletionOffline(t *testing.T) {
+	const version = "v0.4.0"
+	for _, tc := range []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"bare", nil, "coolship link"},
+		{"global flags only", []string{"--quiet=false", "--no-color"}, "Get started"},
+		{"help", []string{"--no-input", "help", "init"}, "coolship init --target web"},
+		{"leaf help", []string{"--json", "env", "push", "--help"}, "coolship env push --target web --file - --no-input --yes"},
+		{"root help", []string{"--no-color", "--help"}, "coolship status --target web --json"},
+		{"env help", []string{"--no-color", "env"}, "coolship env pull --target web --file -"},
+		{"long version", []string{"--context", "work", "--version"}, "coolship " + version},
+		{"short version", []string{"--no-input", "-v"}, "coolship " + version},
+		{"generate bash", []string{"--no-color", "completion", "bash"}, "__complete"},
+		{"generate zsh", []string{"completion", "zsh", "--no-color"}, "__complete"},
+		{"generate fish", []string{"--no-color", "completion", "fish"}, "__complete"},
+		{"generate powershell", []string{"completion", "powershell", "--no-color"}, "__complete"},
+		{"generated request", []string{"--no-color", "__complete", "st"}, "status"},
+		{"generated request without description", []string{"--no-input", "__completeNoDesc", "status", "--format", ""}, "human"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			prefs := brokenPreferences(t)
+			// A stale cached release detects a suppressed transport with an
+			// accidental notice or state write just as well as a fresh request.
+			statePath := filepath.Join(filepath.Dir(prefs.Path), update.StateFile)
+			state := []byte(`{"checked_at":"2020-01-01T00:00:00Z","latest_version":"v9.0.0"}`)
+			if err := os.WriteFile(statePath, state, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			n := updateNotifier(prefs, version, func(string) string { return "" }, true)
+			n.Client.Transport = updateTransport(func(*http.Request) (*http.Response, error) {
+				t.Error("offline invocation performed an update HTTP request")
+				return nil, errors.New("unexpected update request")
+			})
+			var out, errOut bytes.Buffer
+			started := false
+			ctx := context.Background()
+			err := cmd.Execute(ctx, service.New(service.Dependencies{}), ui.Streams{Out: &out, Err: &errOut}, version, tc.args,
+				cmd.WithPreferences(prefs), cmd.WithUpdateCheck(func() {
+					started = true
+					n.Start(ctx)
+				}))
+			if started {
+				t.Errorf("offline invocation started the notifier, notice %q", n.Finish(true))
+			}
+			if err != nil || !strings.Contains(out.String(), tc.want) || strings.Contains(errOut.String(), "Preferences not read") ||
+				strings.Contains(out.String()+errOut.String(), "new Coolship release") {
+				t.Errorf("%v: stdout=%q, stderr=%q, error=%v", tc.args, out.String(), errOut.String(), err)
+			}
+			after, err := os.ReadFile(statePath)
+			if err != nil || !bytes.Equal(state, after) {
+				t.Errorf("state was changed: %q, error %v", after, err)
+			}
+		})
+	}
+}
+
+func TestReleasedBuildChecksUpdatesOnlyForEligibleWork(t *testing.T) {
+	const version = "v0.4.0"
+	for _, tc := range []struct {
+		args []string
+		want bool
+	}{
+		{[]string{"status"}, true},
+		{[]string{"--quiet=false", "status"}, true},
+		{[]string{"--json", "status"}, false},
+		{[]string{"status", "--format", "json"}, false},
+		{[]string{"--quiet", "status"}, false},
+		{[]string{"unlink", "--dry-run"}, false},
+		{[]string{"--cwd", ".", "context", "current"}, false},
+	} {
+		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
+			prefs := brokenPreferences(t)
+			n := updateNotifier(prefs, version, func(string) string { return "" }, true)
+			requests := make(chan struct{}, 1)
+			n.Client.Transport = updateTransport(func(*http.Request) (*http.Response, error) {
+				requests <- struct{}{}
+				return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"tag_name":"v9.0.0"}`))}, nil
+			})
+			ctx := context.Background()
+			dir := t.TempDir()
+			args := append([]string{"--cwd", dir, "--coolify-config", filepath.Join(dir, "unused.json")}, tc.args...)
+			started := false
+			// A local resolution failure still reaches the command's pre-run.
+			_ = cmd.Execute(ctx, service.New(service.Dependencies{}), ui.Streams{}, version, args,
+				cmd.WithPreferences(prefs), cmd.WithUpdateCheck(func() {
+					started = true
+					n.Start(ctx)
+				}))
+			if started {
+				defer n.Finish(false)
+			}
+			if started != tc.want {
+				t.Fatalf("notifier started = %v, want %v", started, tc.want)
+			}
+			if tc.want {
+				select {
+				case <-requests:
+				case <-time.After(time.Second):
+					t.Fatal("eligible command did not request the release")
+				}
+			} else if _, err := os.Stat(n.StatePath); !os.IsNotExist(err) {
+				t.Fatalf("ineligible command wrote update state: %v", err)
+			}
+		})
+	}
+}
+
+type updateTransport func(*http.Request) (*http.Response, error)
+
+func (f updateTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func brokenPreferences(t *testing.T) preferences.Report {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "preferences.toml")
+	if err := os.WriteFile(path, []byte("color = [broken"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	prefs := preferences.Inspect(path)
+	if prefs.Err == nil {
+		t.Fatal("malformed fixture was accepted")
+	}
+	return prefs
 }

@@ -15,19 +15,10 @@ func newDevCommand(app Application, options *commandOptions, streams ui.Streams)
 		Use:         "dev [-- command...]",
 		Annotations: map[string]string{targetAnnotation: targetDev},
 		Short:       "Run a local command with the application's variables",
-		Long: `Run a local command in the application root with the linked application's
-runtime variables injected over your environment, so the process sees what it
-would see on Coolify without a .env file.
-
-A command after -- runs directly. Without one, the binding's dev setting runs
-through the shell:
-
-    [project]
-    dev = "npm run dev"
-
-Shared references are injected as the values they resolve to. Values Coolify
-withholds are reported and left to your environment. The command's exit
-status becomes coolship's.`,
+		Long: `Run a command in the application root with its Coolify runtime variables.
+Use -- to pass a command directly, or let the binding's dev setting run in a shell.`,
+		Example: `  coolship dev --target web
+  coolship dev --target web -- npm run dev -- --port 3000`,
 		Args: func(command *cobra.Command, args []string) error {
 			dash := command.ArgsLenAtDash()
 			if dash < 0 {
