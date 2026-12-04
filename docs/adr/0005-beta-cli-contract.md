@@ -1,10 +1,10 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Beta CLI contract
 
-This contract defines the intended behavior for the beta consistency milestone. The command reference describes the current release. Issues [#112–#126](https://github.com/joaomnuno/coolship/issues/111) track adoption and verification.
+This contract records the behavior of the beta consistency milestone. The [release matrix](../beta-validation.md) records verification and the [migration guide](../content/docs/guides/beta-migration.mdx) covers command and output changes. Issues [#112–#126](https://github.com/joaomnuno/coolship/issues/111) track adoption and verification.
 
 ## Command capabilities
 
@@ -30,7 +30,6 @@ An ordinary result uses human text or one JSON document. Progress and diagnostic
 | `config get`, `config set` | Local preference key | `set` explicitly requests a write. | — | Value or ordinary write result |
 | `context list`, `context current`, `context use NAME` | Inspect saved and effective context metadata or update the saved default locally. | `use` takes an exact saved name. | — | Human or JSON without tokens. |
 | `login`, `logout` | Named context in the local credential store. Login verifies with Coolify. | Existing login replacement remains explicit. Logout explicitly names the context. | — | Ordinary result. `login --token-stdin` reads the token or the form reads it unechoed. |
-| `context list`, `context current`, `context use` | Saved and effective context metadata | `use NAME` explicitly selects the saved default. | — | Ordinary result |
 | `doctor` | Local project and credentials, plus read-only server checks | — | — | Ordinary result with check details |
 | `alias` | Alias beside the executable | Invocation states the requested name and operation. | — | Existing command-specific output |
 | `ui` | Interactive menu using the same command paths and flags | Each invoked command owns its confirmation. | — | Terminal UI |

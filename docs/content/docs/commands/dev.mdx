@@ -43,7 +43,7 @@ coolship dev --preview -- npm test
 
 ## Output
 
-`dev` prints nothing of its own on stdout; the child's streams are yours. Withheld variables are reported on stderr before the process starts. `--format json` does not change the child's output.
+`dev` prints nothing of its own on stdout; the child's streams are yours. Withheld variables are reported on stderr before the process starts. Pass child-specific flags after `--`. Coolship's own `--json` and `--format json` are rejected before the child starts.
 
 ## Exit codes
 

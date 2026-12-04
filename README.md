@@ -637,6 +637,8 @@ Both are required together, and the pair cannot be combined with `--context` or 
 
 ## Output and exit codes
 
+See the [beta migration guide](docs/content/docs/guides/beta-migration.mdx) for changes to existing scripts and the [release matrix](docs/beta-validation.md) for what was verified.
+
 Results go to stdout; prompts, progress, and diagnostics go to stderr, so piping stdout stays useful. `--format json` prints one result object, and `logs --format json` prints newline-delimited events.
 
 With `color = "auto"`, Coolship styles each human output stream when it goes to a terminal. `always` also styles pipes, and `never` disables styling. `--no-color`, `NO_COLOR`, `TERM=dumb`, and `CI` take precedence. JSON and raw server logs keep their original content.
@@ -664,7 +666,7 @@ Two commands answer with a status and no message, like `git diff --exit-code`: `
 | `2` | Invalid input, configuration, or selection. |
 | `130` | Interrupted. |
 
-Use `--no-input` to suppress selectors, forms, confirmations, and setup offers. Pass explicit selectors and `--yes` where the action requires approval. `link --no-input` requires an explicit project, environment, and application.
+Use `--no-input` to suppress selectors, forms, confirmations, and setup offers. Pass explicit selectors and `--yes` where the action requires approval. Use `--deploy` to request deployment during noninteractive init. `link --no-input` requires an explicit project, environment, and application.
 
 Use `--dry-run` with `init`, `link`, `env push`, `domain set`, or `unlink` to inspect the proposed changes. Dry-run may read Coolify to validate the plan and reserves no resources. It performs no writes, even with `--yes`. Add `--json` for a typed `plan` object.
 

@@ -1,0 +1,43 @@
+---
+title: Migrate to the beta CLI
+description: Update existing Coolship commands and scripts for the beta CLI consistency changes.
+---
+
+The beta keeps existing project configuration and saved credentials. Update commands that select targets, automate changes, or parse output. This is a pre-1.0 release and future minor releases can still change command behavior.
+
+| Workflow | Before | Beta |
+| --- | --- | --- |
+| Select an app in a monorepo | `coolship deploy web` | `coolship deploy --target web` |
+| Cancel a named deployment | `coolship cancel web DEPLOYMENT_ID --yes` | `coolship cancel DEPLOYMENT_ID --target web --no-input --yes` |
+| Remove all local bindings | `coolship unlink --yes` | `coolship unlink --all --no-input --yes` |
+| Change the saved default | `coolship login --default` | `coolship context use work` |
+| Read a deployment result in a script | `coolship deploy --format json` | `coolship deploy --no-input --no-logs --json` |
+
+Existing positional targets still work on commands that accept them, and `cancel TARGET DEPLOYMENT_ID` remains supported. A single argument to `cancel` is the deployment ID. `--target web` selects the app, and `--context work` and `--environment staging` apply their own overrides. With no explicit target, a directory inside an app can select it. A repository root with multiple targets and no directory match needs `--target`.
+
+`unlink` now removes the selected local binding. Use `--all` for every binding. Relinking preserves the selected binding's local root and dev command. Use `context current` to see which instance a project or a CI invocation selects and `context list` to inspect saved contexts.
+
+## Scripts and CI
+
+Set `--no-input` to suppress Coolship prompts and setup offers. Pass the selectors the command needs, and add `--yes` for approved changes that require confirmation. Init's optional deployment takes `--deploy`.
+
+```bash
+coolship link --target web --project Personal --environment production --application web --no-input --yes
+coolship link --target web --project Personal --environment production --application web --dry-run --no-input --json
+```
+
+The same `--dry-run` flag works with `init`, `env push`, `domain set`, and `unlink`. It can read Coolify to validate the plan and performs no local or remote writes. Follow the [CI guide](/docs/guides/ci) for `COOLSHIP_URL` and `COOLSHIP_TOKEN`.
+
+With dotenv streams, replace temporary file round trips with `--file -`. Pull writes dotenv to stdout and can include secrets. Diff and push read stdin. A stdin push requires `--yes` unless it is a dry-run, and pruning requires an on-disk file.
+
+```bash
+coolship env pull --target web --file - > .env.local
+coolship env diff --target web --file - --json < .env.local
+coolship env push --target web --file - --no-input --yes < .env.local
+```
+
+## Output consumers
+
+Check the exit status before reading a JSON success result. Ordinary failures produce one stdout document with an `error` object and, when available, a partial `result`. For example, a deployment timeout can include the submitted UUID, last observed status, and URL. Diagnostics still go to stderr. Runtime `logs --json` uses newline-delimited events, ending with an error event if the stream fails.
+
+Explicit `--logs` and `--no-logs` apply in terminals, pipes, and JSON. Build logs go to stderr. `--no-logs` can still show a bounded failure excerpt. Use `--quiet` to suppress optional progress and hints. `dev` uses human mode, passes the arguments after `--` to the child, and returns its exit status. `env diff --exit-code` returns 1 for drift with the diff as its result. See [output and exit codes](/docs/platform/output).

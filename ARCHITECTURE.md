@@ -490,7 +490,7 @@ The realistic path is therefore a pull request against Coolify CLI that adds `li
 
 ## 10. Implementation sequence and validation gates
 
-All five gates are complete. [ROADMAP.md](ROADMAP.md) tracks the same sequence as milestones.
+All five gates are complete. [ROADMAP.md](ROADMAP.md) tracks the same sequence as milestones. The [beta release matrix](docs/beta-validation.md) records the real-command-tree checks for selection, scoped edits, automation, and output. The [migration guide](docs/content/docs/guides/beta-migration.mdx) documents the changes for existing scripts.
 
 1. **Foundation — done.** The module, explicit command constructors, configuration codec, discovery, and the read-only credentials adapter. Nested-directory behavior, Git worktrees, explicit paths, malformed configuration, context precedence, and CI credentials are proven with temporary directories and synthetic credentials.
 2. **Binding — done.** The minimal HTTP adapter, resolver, and link service. `httptest.Server` and fakes prove hierarchy checks, duplicate names, explicit pins, cross-environment rejection, prompt cancellation, and conflict-aware writes. The same selection rules apply interactively and noninteractively.

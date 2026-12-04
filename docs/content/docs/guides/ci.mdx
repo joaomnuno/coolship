@@ -41,7 +41,7 @@ jobs:
         run: coolship doctor
 
       - name: Deploy
-        run: coolship deploy --timeout 20m
+        run: coolship deploy --no-input --logs --timeout 20m
 ```
 
 Notes:
@@ -88,7 +88,7 @@ When Coolify does not yet know the pull request — the webhook has not fired, o
 Commit `coolship.toml` so CI does not need to link. If a job must link a fresh checkout, supply every selector so no prompt is needed:
 
 ```bash
-coolship link --project Personal --environment production --application fenix-bot
+coolship link --project Personal --environment production --application fenix-bot --no-input --yes
 ```
 
 Names are matched exactly within their parent; use `--project-uuid`, `--environment-uuid`, or `--application-uuid` to pin identity. `link` only writes local configuration, never remote resources.

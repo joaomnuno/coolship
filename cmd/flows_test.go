@@ -38,6 +38,9 @@ type server struct {
 	mu         sync.Mutex
 	requests   []string
 	deployment []string
+	buildLogs  string
+	beforePoll func(*http.Request, int)
+	staging    bool
 	logs       []string
 	variables  []map[string]any
 	creations  []map[string]any
@@ -130,11 +133,22 @@ func newServer(t *testing.T, s *server) *httptest.Server {
 	handle("GET /api/v1/projects", func(w http.ResponseWriter, _ *http.Request, _ int) {
 		write(w, []map[string]any{{"uuid": "project-1", "name": "Personal"}})
 	})
+	environments := []map[string]any{{"uuid": "env-1", "name": "production"}}
+	if s.staging {
+		environments = append(environments, map[string]any{"uuid": "env-2", "name": "staging"})
+		staged := map[string]any{"uuid": "app-4", "name": "fenix-bot", "status": "running:healthy", "fqdn": "https://staging.example.com"}
+		handle("GET /api/v1/projects/project-1/env-2", func(w http.ResponseWriter, _ *http.Request, _ int) {
+			write(w, map[string]any{"uuid": "env-2", "name": "staging", "applications": []map[string]any{staged}})
+		})
+		handle("GET /api/v1/applications/app-4", func(w http.ResponseWriter, _ *http.Request, _ int) {
+			write(w, staged)
+		})
+	}
 	handle("GET /api/v1/projects/project-1", func(w http.ResponseWriter, _ *http.Request, _ int) {
-		write(w, map[string]any{"uuid": "project-1", "name": "Personal", "environments": []map[string]any{{"uuid": "env-1", "name": "production"}}})
+		write(w, map[string]any{"uuid": "project-1", "name": "Personal", "environments": environments})
 	})
 	handle("GET /api/v1/projects/project-1/environments", func(w http.ResponseWriter, _ *http.Request, _ int) {
-		write(w, []map[string]any{{"uuid": "env-1", "name": "production"}})
+		write(w, environments)
 	})
 	environment := map[string]any{"uuid": "env-1", "name": "production", "applications": []map[string]any{application, second, compose}}
 	handle("GET /api/v1/projects/project-1/env-1", func(w http.ResponseWriter, _ *http.Request, _ int) {
@@ -327,9 +341,19 @@ func newServer(t *testing.T, s *server) *httptest.Server {
 			{"resource_uuid": "app-1", "deployment_uuid": "deploy-1", "message": "queued"},
 		}})
 	})
-	handle("GET /api/v1/deployments/deploy-1", func(w http.ResponseWriter, _ *http.Request, calls int) {
+	handle("GET /api/v1/deployments/deploy-1", func(w http.ResponseWriter, r *http.Request, calls int) {
+		if s.beforePoll != nil {
+			s.beforePoll(r, calls)
+			if r.Context().Err() != nil {
+				return
+			}
+		}
 		status := s.deployment[min(calls-1, len(s.deployment)-1)]
-		write(w, map[string]any{"deployment_uuid": "deploy-1", "status": status, "application": map[string]any{"uuid": "app-1"}})
+		result := map[string]any{"deployment_uuid": "deploy-1", "status": status, "application": map[string]any{"uuid": "app-1"}}
+		if s.buildLogs != "" {
+			result["logs"] = s.buildLogs
+		}
+		write(w, result)
 	})
 	// History answers as Coolify 4.3.18 does: a count and the newest rows,
 	// build logs included for a token that may read them. Only app-1 has
