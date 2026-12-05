@@ -8,6 +8,7 @@ change command behavior; the changelog says when they do.
 ## [Unreleased]
 
 ### Added
+- Added a beta release checklist and documented how to opt in without replacing a stable install.
 - Added a beta migration guide with command, automation, and JSON output examples.
 - Added offline `context list`, `context current`, and `context use` for inspecting saved and effective contexts and choosing a default without re-entering a token.
 - Added read-only `--dry-run` plans to init, link, env push, domain set, and unlink.
@@ -43,6 +44,7 @@ change command behavior; the changelog says when they do.
 - A Tab after a command that takes no argument, such as `coolship status `, listed the files in the current directory, because the command left the shell to its own default. Every such command now completes to nothing, so an empty list means there is nothing to complete rather than looking like completion is broken. `dev` and path flags such as `--file` still offer files, which is what a path argument wants.
 
 ### Compatibility
+- Clarified that Coolify 4.7.10 was verified for the core workflow, not every command.
 - The verified server baseline moved to Coolify **4.7.10** on 2026-12-04 after all 21 live smoke checks passed on the isolated example application.
 - The verified server baseline moved to Coolify **4.4.0** on 2026-10-06: all 21 end-to-end steps passed, three Compose services returned distinct selected logs, an unknown service produced no fallback output, and two service follow sessions stopped cleanly on interrupt. `doctor` reported 4.4.0 as verified. Runtime logs required `read:sensitive`; the refusal without that ability was covered by source inspection and controlled-server tests. Creation, deletion, private sources, and real preview deployment were not re-run.
 - The verified server baseline moved to Coolify **4.3.23**, re-verified on 2026-09-19 against the same live instance the 4.3.18 baseline came from: all 21 `scripts/e2e` steps passed, and `init` creating an application followed by `delete` removing it again covered the two paths that script leaves out. `coolship doctor` named 4.3.23 as the verified version, so an instance on it no longer carried the `(verified against …)` aside. `domain` and `domain set` had their first live confirmation. Two paths were not re-run, because the API cannot set either up: `init` through a GitHub App or a deploy key, and `preview` deploying a real webhook-created preview, whose refusal path was covered; Coolify's source is unchanged between the two releases for the endpoints behind both.

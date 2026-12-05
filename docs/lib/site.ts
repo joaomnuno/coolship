@@ -20,8 +20,8 @@ export const installScriptUrl = `${repo.url}/blob/${repo.branch}/scripts/install
  */
 export const latestVersion = "v0.4.0";
 
-/** The Coolify version every command was verified against (README, Server compatibility). */
-export const verifiedCoolifyVersion = "4.3.18";
+/** The Coolify version used for the current core workflow smoke, not every command. */
+export const verifiedCoolifyVersion = "4.7.10";
 
 /**
  * The walkthrough recording shown under the hero. While it is empty the frame

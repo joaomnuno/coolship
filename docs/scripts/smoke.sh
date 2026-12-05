@@ -68,6 +68,10 @@ check docs-index        /docs                            200 text/html     'Cool
 header docs-index       Vary                             Accept
 check command-page      /docs/commands/deploy            200 text/html     'observe exactly that deployment'
 header command-page     Vary                             Accept
+check beta-migration    /docs/guides/beta-migration       200 text/html     'Migrate to the beta CLI'
+check context-page      /docs/commands/context           200 text/html     'context current'
+check beta-markdown     /docs/guides/beta-migration.md    200 text/markdown '^# Migrate to the beta CLI$'
+check context-markdown  /docs/commands/context.md        200 text/markdown '^# context$'
 check nested-page       /docs/guides/ci                  200 text/html     'COOLSHIP_TOKEN'
 # Every error code links to a heading on this page (internal/problem).
 check errors-page       /docs/platform/errors            200 text/html     'deployment_queue_full'
