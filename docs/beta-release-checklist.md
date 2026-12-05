@@ -1,45 +1,33 @@
-# Beta release checklist
+# Coolship v0.5.0 release checklist
 
-This is the handoff from the [beta behavior matrix](beta-validation.md) to a
-release that a new user can install. No beta tag is expected until the release
-is reviewed and explicitly approved.
+Ship v0.5.0 as the normal latest release. No opt-in channel or beta tag is
+needed. The [behavior matrix](beta-validation.md) records the current
+verification; it is not a test of the published binary.
 
 ## Before publishing
 
-- [ ] Pick the exact reviewed commit and a SemVer pre-release tag with a suffix.
-  Check CI, both docs image smokes, and the [migration guide](content/docs/guides/beta-migration.mdx).
-  The release workflow takes pre-release notes from **Unreleased** if there is
-  no matching section; do not promote the beta to GitHub's Latest release.
-- [ ] Confirm the release notes call out target-scoped unlink, explicit
-  target selection, dry-run, noninteractive output, and dotenv streams.
-  Document only what the selected commit supports.
-- [ ] Verify which commit Coolify will deploy for the public docs. The docs
-  Actions workflow builds and tests the images; it does not deploy the site.
+- [ ] Review the release PR, CI, both docs image smokes, and the
+  [upgrade guide](content/docs/guides/beta-migration.mdx). Adjust the
+  changelog date if publishing on a different day.
+- [ ] Confirm the release notes contain the v0.5.0 changes by running
+  `scripts/release-notes v0.5.0`. Keep keyring and managed services out of
+  this release.
+- [ ] Merge the approved PR, then create and push the annotated `v0.5.0` tag
+  on the reviewed release commit. The Release workflow publishes the tagged
+  sources; do not mark the release as a pre-release.
 
-## When the tag has been approved and published
+## Verify the published release and docs
 
-- [ ] On GitHub Releases, verify the release is marked pre-release and that the
-  expected platform archives and `checksums.txt` are present. Confirm the
-  unpinned installer still resolves the latest stable release.
-- [ ] On a clean machine or temporary Linux/macOS test user, download the
-  installer from its reviewed source. Pass `--version` with the exact published
-  tag and `--dir` with an empty test directory. Confirm checksum verification,
-  the installed executable's `--version`, `--help`, and shell completion.
-  Test the other supported platform/architecture combinations before claiming
-  their installed binaries were verified.
-- [ ] With no saved Coolify context, follow only the quickstart: log in, link a
-  disposable app, deploy, read runtime logs, and inspect its status. Record
-  the binary version, Coolify version, and any step that required undocumented
-  help. Do not use a production app or include tokens in the record. The current
-  4.7.10 evidence is scoped to the core workflow; private-repo init, a real
-  preview, and an actual cancellation need separate evidence on that version.
-- [ ] Redeploy the docs to the intended commit in Coolify. Run the existing
-  read-only route check against the public origin:
-
-  ```sh
-  docs/scripts/smoke.sh https://coolship.itrocas.com
-  ```
-
-  Confirm the homepage, migration guide, context reference, Markdown routes,
-  and install redirect. The public install button remains the stable channel.
-  Share the named pre-release link and migration guide with the beta users.
+- [ ] Confirm GitHub Releases shows v0.5.0 as Latest, with platform archives
+  and `checksums.txt`. On a clean Linux/macOS test user, run the standard
+  installer into an empty test directory and verify it resolves v0.5.0 by
+  default. Check `coolship --version`, help, and shell completion.
+- [ ] With no saved Coolify context, follow the quickstart on a disposable
+  app: log in, link, deploy, inspect status, and read runtime logs. The
+  recorded 4.7.10 smoke covers the core workflow, not private-repo init,
+  a live preview, or actual cancellation on that version.
+- [ ] After the release is available, check the Coolify docs deployment is
+  on the intended commit. Redeploy if necessary, then run
+  `docs/scripts/smoke.sh https://coolship.itrocas.com`. Verify the v0.5.0
+  badge, migration and context routes, Markdown output, and install link.
+  Docs CI builds and tests the images; it does not deploy the site.

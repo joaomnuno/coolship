@@ -18,7 +18,7 @@ export const installScriptUrl = `${repo.url}/blob/${repo.branch}/scripts/install
  * without network access (both Dockerfiles), so this is not read from the
  * GitHub API; bump it when a release is tagged.
  */
-export const latestVersion = "v0.4.0";
+export const latestVersion = "v0.5.0";
 
 /** The Coolify version used for the current core workflow smoke, not every command. */
 export const verifiedCoolifyVersion = "4.7.10";

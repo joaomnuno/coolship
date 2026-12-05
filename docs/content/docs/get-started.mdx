@@ -46,14 +46,12 @@ Overrides, as environment variables or flags (`sh -s -- --version 0.4.0 --dir /o
 |                        | `--preview [VERSION] [PATH]` |                    | Print the banner for VERSION at PATH without downloading anything    |
 |                        | `-q`, `--quiet`              |                    | Print only the installed path and version, a PATH hint, and errors   |
 
-### Try a published beta
+### Upgrading from v0.4
 
-The unpinned installer above stays on the latest stable release. To try a
-beta, pick a published pre-release from [GitHub Releases](https://github.com/joaomnuno/coolship/releases)
-and pass its full tag to the installer with `--version`. You can also use
-`--dir` to install it separately from your stable copy. See the
-[beta migration guide](/docs/guides/beta-migration) for command and output
-differences. The guide can land before the first beta build is published.
+Use the regular install command to upgrade. Existing project bindings and
+saved credentials carry over. If you have scripts, check the
+[v0.5 migration guide](/docs/guides/beta-migration) for changes to target
+selection, unlinking, and machine-readable output.
 
 ### Build from source
 
