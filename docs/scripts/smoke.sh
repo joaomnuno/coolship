@@ -63,7 +63,15 @@ until curl -sSf -o /dev/null "$base/" 2>/dev/null; do
   sleep 1
 done
 
-check home              /                                200 text/html     'Link once, then ship'
+check home              /                                200 text/html     'Link once, then ship
+From login to deployment
+coolship login
+coolship link
+coolship deploy
+coolship logs'
+installs=$(grep -o 'id="install"' "$tmp" | wc -l | tr -d ' ')
+if [ "$installs" = 1 ]; then echo "ok   home: one install block"
+else echo "FAIL home: $installs install blocks, want 1"; failed=1; fi
 check docs-index        /docs                            200 text/html     'Coolship brings a Wrangler-like'
 header docs-index       Vary                             Accept
 check command-page      /docs/commands/deploy            200 text/html     'observe exactly that deployment'

@@ -29,6 +29,7 @@ change command behavior; the changelog says when they do.
 - A warning the `init` confirmation had already shown, such as a Compose application without a domain, was no longer printed a second time with the result, in any format.
 - `coolship login` through the terminal form ended with one line, `Logged in to <context>, now the default.`, since its checklist already showed the URL, the team, the Coolify version, and where the context was saved. Piped, `--format json`, `--verbose`, and line-by-line logins kept the full result.
 - The documentation site's sidebar was reorganised around the product rather than the directories the pages sit in: *Getting started*, *Concepts*, *Commands*, *Guides*, and *Platform* became section headings above flat lists of pages, so no folder had to be opened to see what a section holds, and each page carried a small icon next to its title. *Command reference* stayed the one entry that opens, since it holds a page per command, and it opened itself on any of them. *Changelog* and *Releases* moved from above the documentation to a *Resources* section at the end of the sidebar. `llms.txt` grouped its pages under the same headings.
+- Shortened the homepage to one install command, the everyday login, link, and deploy workflow, and short examples with links to the reference.
 
 ### Fixed
 - Kept help, version, and shell completion offline and free of release notices, including when global flags came before the command.
