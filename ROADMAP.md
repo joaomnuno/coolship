@@ -64,6 +64,7 @@ This milestone shipped in v0.4.0 on 2026-09-16.
 - [x] Add the JSON alias and preserve error details and partial results. [#121](https://github.com/joaomnuno/coolship/issues/121)
 - [x] Support dotenv stdin and stdout without temporary secret files. [#122](https://github.com/joaomnuno/coolship/issues/122)
 - [x] Add shared dry-run plans for the first five workflows. [#123](https://github.com/joaomnuno/coolship/issues/123)
+- [x] Let users change servers at the `init` review and keep the rest of the plan. [#146](https://github.com/joaomnuno/coolship/issues/146)
 - [x] Add offline context inspection and saved default selection. [#124](https://github.com/joaomnuno/coolship/issues/124)
 - [x] Align command help, examples, and offline shell completion. [#125](https://github.com/joaomnuno/coolship/issues/125)
 - [x] Verify the beta release matrix and write the migration guide. [#126](https://github.com/joaomnuno/coolship/issues/126) · [Validation](docs/beta-validation.md) · [Migration guide](docs/content/docs/guides/beta-migration.mdx)

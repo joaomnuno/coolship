@@ -20,6 +20,7 @@ change command behavior; the changelog says when they do.
 
 ### Changed
 - Contributors built Coolship with `make build`, removed the binary with `make clean`, and ran the same checks as CI with `make check`.
+- Let users change servers from the `init` review without re-entering the source, project, environment, or build settings. The review labeled the Coolify instance separately.
 - Shortened command help and added examples for selectors, automation, and output formats.
 - JSON failures returned one document with error details and any known partial result. Runtime log streams gained a final error event, and `dev` rejected JSON before running a child process.
 - Deployment commands honored `--logs` and `--no-logs` in terminals, pipes, and JSON. Hidden live logs produced a bounded excerpt on deployment failure.
@@ -32,6 +33,7 @@ change command behavior; the changelog says when they do.
 - Shortened the homepage to one install command, the everyday login, link, and deploy workflow, and short examples with links to the reference.
 
 ### Fixed
+- Offered to link or create an application before an interactive deployment in an unlinked project and continued deployment after setup.
 - Kept help, version, and shell completion offline and free of release notices, including when global flags came before the command.
 - Environment push JSON reported keys without exposing their values.
 - Shell completion offered target names only where the command accepted one. `cancel` took one positional argument as a deployment ID and accepted `-t` to select the application. Commands that do not use an application target rejected `--target`.

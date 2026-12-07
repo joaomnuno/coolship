@@ -274,12 +274,12 @@ func (p *Prompter) ConfirmPush(ctx context.Context, plan service.EnvPushPlan) (b
 // and path with the word private when the anonymous probe failed, in place
 // of that warning; the project and environment on one line; and the binding
 // relative to the working directory. Anywhere else it is the text it was.
-func (p *Prompter) ConfirmInit(ctx context.Context, plan service.InitPlan) (bool, error) {
+func (p *Prompter) ConfirmInit(ctx context.Context, plan service.InitPlan) (service.InitDecision, error) {
 	if err := ctx.Err(); err != nil {
-		return false, err
+		return service.InitCancel, err
 	}
 	if !p.streams.CanPrompt() {
-		return false, &service.InputError{Err: errors.New("creating an application requires --yes when input is noninteractive")}
+		return service.InitCancel, &service.InputError{Err: errors.New("creating an application requires --yes when input is noninteractive")}
 	}
 	project := singleLine(plan.Project)
 	if plan.NewProject {
@@ -331,6 +331,7 @@ func (p *Prompter) ConfirmInit(ctx context.Context, plan service.InitPlan) (bool
 		rows = append([][2]string{{"Repository", repository}, {"Source", source}, {"Build pack", buildPack}}, details...)
 		rows = append(rows, [][2]string{
 			{"Project", project + " / " + singleLine(plan.Environment)},
+			{"Coolify instance", singleLine(plan.Instance)},
 			{"Server", singleLine(plan.Server)},
 			{"Binding", binding},
 		}...)
@@ -338,6 +339,7 @@ func (p *Prompter) ConfirmInit(ctx context.Context, plan service.InitPlan) (bool
 		rows = append(rows, [][2]string{
 			{"Project", project},
 			{"Environment", singleLine(plan.Environment)},
+			{"Coolify instance", singleLine(plan.Instance)},
 			{"Server", singleLine(plan.Server)},
 			{"Binding", binding},
 		}...)
@@ -345,20 +347,20 @@ func (p *Prompter) ConfirmInit(ctx context.Context, plan service.InitPlan) (bool
 	if plan.Deploy && !plan.NewDeployKey {
 		rows = append(rows, [2]string{"Then", "deploy and wait for it"})
 	}
-	question := "Create application " + singleLine(plan.Name) + " on " + singleLine(plan.Instance) + "?"
+	heading := "Review application " + singleLine(plan.Name)
 	if plan.NewDeployKey {
-		question = "Create deploy key " + singleLine(plan.DeployKey) + " on " + singleLine(plan.Instance) + " for " + singleLine(plan.Repository) + "?"
+		heading = "Create deploy key " + singleLine(plan.DeployKey) + " on " + singleLine(plan.Instance) + " for " + singleLine(plan.Repository) + "?"
 		rows = rows[:2]
 	}
 	// The warnings come first: they are the reason to answer no, so they
 	// must be read before the question rather than after the creation.
 	for _, warning := range warnings {
 		if err := p.block.println(p.streams.Err, p.style.apply(yellow, "Warning:")+" "+singleLine(warning)); err != nil {
-			return false, err
+			return service.InitCancel, err
 		}
 	}
-	if err := p.block.println(p.streams.Err, p.question(question)); err != nil {
-		return false, err
+	if err := p.block.println(p.streams.Err, p.question(heading)); err != nil {
+		return service.InitCancel, err
 	}
 	column := 0
 	for _, row := range rows {
@@ -370,10 +372,17 @@ func (p *Prompter) ConfirmInit(ctx context.Context, plan service.InitPlan) (bool
 			lines = p.block.hanging("  "+p.style.apply(dim, row[0])+pad(row[0], column+3), row[1])
 		}
 		if _, err := fmt.Fprintln(p.streams.Err, strings.Join(lines, "\n")); err != nil {
-			return false, err
+			return service.InitCancel, err
 		}
 	}
-	return p.confirmAnswer(ctx, "Confirm [y/N]:", false)
+	if plan.NewDeployKey {
+		accepted, err := p.confirmAnswer(ctx, "Confirm [y/N]:", false)
+		if accepted {
+			return service.InitCreate, err
+		}
+		return service.InitCancel, err
+	}
+	return p.initReview(ctx)
 }
 
 // ConfirmStop names the application and its environment, since stopping
