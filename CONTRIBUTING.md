@@ -20,16 +20,18 @@ Do not open a public issue for a vulnerability. [SECURITY.md](SECURITY.md) expla
 
 ## Setting up
 
-Coolship needs Go 1.26 or newer. The `go` directive stays at 1.26 to match `coolify-cli`, so that code can move upstream later; a newer toolchain builds it unchanged.
+Coolship needs Go 1.26 or newer. The `go` directive matches `coolify-cli` so code can move upstream. Use Make to build the version-stamped binary.
 
 ```bash
 git clone https://github.com/joaomnuno/coolship.git
 cd coolship
-scripts/build
+make build
 bin/coolship --version
 ```
 
-Use `./scripts/go` in place of `go` for every Go command. It keeps the build cache, the module cache, and temporary test files inside `.cache/` in the repository rather than in your home directory.
+Set `OUTPUT` to choose another binary path, for example `make build OUTPUT=bin/cs`. `make clean` removes `bin/coolship`. To remove a custom build, use the same path with `make clean OUTPUT=bin/cs`.
+
+For individual Go commands, use `./scripts/go`. The Make targets use the same wrapper, which keeps the build cache, the module cache, and temporary test files inside `.cache/` in the repository.
 
 The tests never need a Coolify instance or real credentials. They use temporary directories and `httptest` servers, and new tests should do the same.
 
@@ -41,20 +43,16 @@ Write a test that fails without your change and passes with it wherever the chan
 
 ## Checks to run before pushing
 
-These are the same checks CI runs:
+Run the same checks as CI with `make check`. This needs ShellCheck and the installer test tools (`python3`, `curl`, `wget`, and `tar`). Run individual checks with the targets below.
 
 ```bash
-./scripts/go test ./...
-./scripts/go test -race ./...
-./scripts/go vet ./...
-gofmt -l cmd internal main.go
-```
-
-`gofmt -l` should print nothing. If you changed anything under `scripts/`, also run:
-
-```bash
-shellcheck --exclude=SC1007 scripts/*
-sh scripts/install_test.sh
+make check-format
+make vet
+make test
+make test-race
+make build-all
+make shellcheck
+make test-installer
 ```
 
 `scripts/install.sh` is POSIX `sh`, not Bash, and the installer tests run it under `dash`. The archive and checksum names in `.goreleaser.yaml` are a contract with `scripts/install.sh`, so change them together or not at all.
@@ -86,7 +84,7 @@ If you rename a heading or a callout that `docs/scripts/smoke.sh` looks for, upd
 
 `scripts/e2e` runs the CLI against a live Coolify instance. It writes to exactly one application, `coolship-example` in the project `coolship-example`, and the application must already exist there. The maintainer runs it through the e2e workflow, weekly and on every release, so you do not need an instance of your own to contribute.
 
-If you do have one and want to run it, export `COOLSHIP_URL` and a `COOLSHIP_TOKEN` with read, write, and deploy abilities, create that project and application, and run `scripts/e2e`. It also needs GNU `timeout` and `python3`.
+If you do have one and want to run it, export `COOLSHIP_URL` and a `COOLSHIP_TOKEN` with read, write, and deploy abilities, create that project and application, and run `make e2e`. It also needs GNU `timeout` and `python3`.
 
 ## Commits and pull requests
 

@@ -2,6 +2,8 @@
 
 The first milestone validates the architecture through `link`, `status`, `deploy`, and `logs`. Auxiliary tools and integration infrastructure remain inside this monorepo.
 
+Contributors and CI share Make targets for building and checking the repository. `make e2e` runs the live checks on demand.
+
 ## Milestone 0: architecture
 
 - [x] Inspect Coolify CLI, Wrangler, and Coolify server source.

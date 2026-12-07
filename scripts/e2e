@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # End-to-end checks of coolship against a live Coolify instance.
 #
-# Usage: scripts/e2e
+# Usage: make e2e
 #
 # Credentials come from COOLSHIP_URL and COOLSHIP_TOKEN, which the CLI reads
 # natively; no Coolify CLI configuration file is needed. The binary is built
-# with scripts/build unless COOLSHIP_BIN names one already.
+# with make build unless COOLSHIP_BIN names one already.
 #
 # The run touches exactly one remote application: project "coolship-example",
 # environment "production", application "coolship-example" (E2E_PROJECT,
@@ -18,8 +18,7 @@
 # else on the instance is written to.
 set -euo pipefail
 
-# shellcheck disable=SC1007 # same idiom as scripts/build
-repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 project=${E2E_PROJECT:-coolship-example}
 environment=${E2E_ENVIRONMENT:-production}
 application=${E2E_APPLICATION:-coolship-example}
@@ -240,7 +239,8 @@ if [ -n "${COOLSHIP_BIN:-}" ]; then
 else
   bin="$tmp_root/coolship"
   log "==> build"
-  "$repo_root/scripts/build" "$bin" || { log "FAIL [build]: scripts/build failed"; exit 1; }
+  # This is a separate build, without the parent make's jobserver or options.
+  MAKEFLAGS= make -s -C "$repo_root" build OUTPUT="$bin" || { log "FAIL [build]: make build failed"; exit 1; }
 fi
 [ -x "$bin" ] || { log "FAIL [prerequisites]: $bin is not executable"; exit 2; }
 

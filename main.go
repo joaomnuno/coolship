@@ -26,7 +26,7 @@ import (
 )
 
 // version is set at build time with -ldflags "-X main.version=<tag>"; see
-// scripts/build. A plain go build leaves it empty and the VCS revision Go
+// make build. A plain go build leaves it empty and the VCS revision Go
 // records in the binary is reported instead.
 var version string
 

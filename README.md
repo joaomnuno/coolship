@@ -74,12 +74,12 @@ Binaries are published by the release workflow; until that has run for a tag (v0
 
 ### Build from source
 
-Coolship needs Go 1.26 or newer, matching `coolify-cli` so code can move upstream. Newer toolchains build it unchanged.
+Coolship needs Go 1.26 or newer, matching `coolify-cli` so code can move upstream. Run the version-stamped build with Make.
 
 ```bash
 git clone https://github.com/joaomnuno/coolship.git
 cd coolship
-scripts/build            # bin/coolship, version stamped from the nearest tag
+make build               # bin/coolship, version stamped from the nearest tag
 bin/coolship --version
 ```
 
@@ -707,12 +707,12 @@ Limits worth knowing:
 
 `.github/workflows/e2e.yml` runs it on `workflow_dispatch`, weekly, and on every published release. Add two repository secrets under *Settings → Secrets and variables → Actions*: `COOLSHIP_URL` and `COOLSHIP_TOKEN`, where the token needs read, write, and deploy abilities. Without them the job is skipped, so forks and pull requests never fail on it. Runs are serialized so two never overlap on the shared application.
 
-Locally, export the same pair and run the script; it builds the binary itself unless `COOLSHIP_BIN` points at one. GNU `timeout` and `python3` are required.
+Locally, export the same pair and run `make e2e`. The harness builds the binary unless `COOLSHIP_BIN` points at one. GNU `timeout` and `python3` are required.
 
 ```bash
 export COOLSHIP_URL=https://coolify.example.com
 export COOLSHIP_TOKEN=…
-scripts/e2e
+make e2e
 ```
 
 ## Planned
