@@ -45,7 +45,7 @@ func TestInitPlansConfirmsCreatesAndBinds(t *testing.T) {
 	}
 	// Declined: nothing is created, nothing is written.
 	var plan InitPlan
-	declined := func(_ context.Context, p InitPlan) (bool, error) { plan = p; return false, nil }
+	declined := func(_ context.Context, p InitPlan) (InitDecision, error) { plan = p; return InitCancel, nil }
 	if _, err := app.Init(context.Background(), options, nil, declined, nil); !errors.Is(err, ErrCancelled) || f.calls["create-application"] != 0 {
 		t.Fatalf("declined: err=%v calls=%v", err, f.calls)
 	}
@@ -62,7 +62,7 @@ func TestInitPlansConfirmsCreatesAndBinds(t *testing.T) {
 	}
 
 	// Accepted: one request creates the application, the binding is written and verified.
-	accepted := func(context.Context, InitPlan) (bool, error) { return true, nil }
+	accepted := func(context.Context, InitPlan) (InitDecision, error) { return InitCreate, nil }
 	result, err := app.Init(context.Background(), options, nil, accepted, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -253,12 +253,12 @@ func TestInitSelectsProjectEnvironmentAndServer(t *testing.T) {
 		// The fake lists env-1 for every project, so the new project has a production environment.
 		app, _, _ := testApp(f)
 		var plan InitPlan
-		confirm := func(_ context.Context, p InitPlan) (bool, error) {
+		confirm := func(_ context.Context, p InitPlan) (InitDecision, error) {
 			plan = p
 			if f.calls["create-project"] != 0 {
 				t.Fatal("project created before confirmation")
 			}
-			return true, nil
+			return InitCreate, nil
 		}
 		result, err := app.Init(context.Background(), InitOptions{Options: Options{CWD: unlinkedDirectory(t)}, Project: "Fresh", CreateProject: true}, nil, confirm, nil)
 		if err != nil || !plan.NewProject || plan.Project != "Fresh" || f.calls["create-project"] != 1 || result.Target.Project != "Fresh" || f.created[0].ProjectUUID != "project-Fresh" {
@@ -379,6 +379,57 @@ func TestInitWritesNamedTargetWithBaseDirectory(t *testing.T) {
 	}
 }
 
+func TestInitChangesOnlyTheServerBeforeCreating(t *testing.T) {
+	f := newBackend()
+	f.servers = append(f.servers, models.Server{UUID: "server-2", Name: "Second", IsUsable: true, IsReachable: true})
+	app, _, _ := testApp(f)
+	dir := unlinkedDirectory(t)
+	if err := os.WriteFile(filepath.Join(dir, "compose.yaml"), []byte("services: {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var plans []InitPlan
+	confirm := func(_ context.Context, plan InitPlan) (InitDecision, error) {
+		if len(f.created) != 0 {
+			t.Fatal("created an application before the revised plan was confirmed")
+		}
+		if _, err := os.Stat(plan.Path); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("binding exists before confirmation: %v", err)
+		}
+		plans = append(plans, plan)
+		if len(plans) == 1 {
+			return InitChangeServer, nil
+		}
+		return InitCreate, nil
+	}
+	selector := func(_ context.Context, kind string, choices []Choice) (string, error) {
+		if kind != "server" || len(choices) != 2 || !choices[0].Current || choices[0].ID != "server-1" {
+			t.Fatalf("unexpected selection %q: %+v", kind, choices)
+		}
+		return "server-2", nil
+	}
+	options := InitOptions{Options: Options{CWD: dir}, Project: "Personal", Server: "Master", GitHubApp: "docs-app",
+		BuildOptions: BuildOptions{ComposeDomains: []ComposeDomain{{Service: "web", Domain: "https://web.example.com"}}}}
+	result, err := app.Init(context.Background(), options, selector, confirm, nil)
+	if err != nil || len(plans) != 2 || len(f.created) != 1 {
+		t.Fatalf("plans=%+v created=%+v result=%+v err=%v", plans, f.created, result, err)
+	}
+	first, revised := plans[0], plans[1]
+	if first.Server != "Master" || revised.Server != "Second" {
+		t.Fatalf("first and revised servers: %q, %q", first.Server, revised.Server)
+	}
+	first.Server = revised.Server
+	if !reflect.DeepEqual(first, revised) || !reflect.DeepEqual(result.Plan, revised) {
+		t.Fatalf("the revised plan changed more than the server: first=%+v revised=%+v result=%+v", first, revised, result.Plan)
+	}
+	if f.created[0].ServerUUID != "server-2" || f.created[0].GitHubAppUUID != "gh-docs" ||
+		f.calls["github-branches"] != 1 || f.calls["servers"] != 2 || len(f.inspected) != 1 {
+		t.Fatalf("created=%+v, calls=%v, inspected=%v", f.created, f.calls, f.inspected)
+	}
+	if _, err := os.Stat(result.Plan.Path); err != nil {
+		t.Fatalf("confirmed init did not write the binding: %v", err)
+	}
+}
+
 // TestInitRefusesANewProjectOutsideProduction covers the environment a new
 // project cannot have: Coolify provisions only production with the project,
 // so the refusal must come before the project is created.
@@ -386,9 +437,9 @@ func TestInitRefusesANewProjectOutsideProduction(t *testing.T) {
 	f := newBackend()
 	app, _, _ := testApp(f)
 	confirmed := false
-	confirm := func(context.Context, InitPlan) (bool, error) {
+	confirm := func(context.Context, InitPlan) (InitDecision, error) {
 		confirmed = true
-		return true, nil
+		return InitCreate, nil
 	}
 	options := InitOptions{Options: Options{CWD: unlinkedDirectory(t), Environment: "staging"}, Project: "Fresh", CreateProject: true}
 	_, err := app.Init(context.Background(), options, nil, confirm, nil)
@@ -417,9 +468,9 @@ func TestInitShowsWarningsBeforeTheConfirmation(t *testing.T) {
 		t.Fatal(err)
 	}
 	var plan InitPlan
-	confirm := func(_ context.Context, p InitPlan) (bool, error) {
+	confirm := func(_ context.Context, p InitPlan) (InitDecision, error) {
 		plan = p
-		return false, nil
+		return InitCancel, nil
 	}
 	_, err := app.Init(context.Background(), InitOptions{Options: Options{CWD: dir}, Project: "Personal"}, nil, confirm, nil)
 	if !errors.Is(err, ErrCancelled) || f.calls["create-application"] != 0 {

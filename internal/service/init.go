@@ -123,11 +123,10 @@ func (a *App) Init(ctx context.Context, options InitOptions, selectChoice Select
 			}
 		}
 	}
-	server, serverWarnings, err := chooseServer(ctx, backend, options.Server, selectChoice)
+	server, serverWarnings, err := chooseServer(ctx, backend, options.Server, "", selectChoice)
 	if err != nil {
 		return InitResult{}, err
 	}
-	warnings = append(warnings, serverWarnings...)
 
 	// Propose builds the plan from the same in-memory config project.Linked
 	// already checked above, so its Review branch can no longer fire here; it
@@ -164,21 +163,30 @@ func (a *App) Init(ctx context.Context, options InitOptions, selectChoice Select
 	}
 	// The plan carries the warnings so the confirmation shows them while the
 	// answer can still be no; the result reports them again afterwards.
-	plan.Warnings = warnings
+	plan.Warnings = append(slices.Clone(warnings), serverWarnings...)
 	if options.DryRun {
-		return InitResult{Plan: plan, Warnings: warnings}, nil
+		return InitResult{Plan: plan, Warnings: plan.Warnings}, nil
 	}
-	if !options.Yes {
+	for !options.Yes {
 		if confirm == nil {
 			return InitResult{}, input(errors.New("creating an application requires --yes when input is noninteractive"))
 		}
-		accepted, err := confirm(ctx, plan)
+		decision, err := confirm(ctx, plan)
 		if err != nil {
 			return InitResult{}, err
 		}
-		if !accepted {
+		if decision == InitCreate {
+			break
+		}
+		if decision != InitChangeServer || plan.NewDeployKey {
 			return InitResult{}, ErrCancelled
 		}
+		server, serverWarnings, err = chooseServer(ctx, backend, "", server.UUID, selectChoice)
+		if err != nil {
+			return InitResult{}, err
+		}
+		plan.Server = server.Name
+		plan.Warnings = append(slices.Clone(warnings), serverWarnings...)
 	}
 	if err := ctx.Err(); err != nil {
 		return InitResult{}, err
@@ -189,7 +197,7 @@ func (a *App) Init(ctx context.Context, options InitOptions, selectChoice Select
 		if err != nil {
 			return InitResult{}, err
 		}
-		return InitResult{Plan: plan, DeployKey: &key, Warnings: warnings}, nil
+		return InitResult{Plan: plan, DeployKey: &key, Warnings: plan.Warnings}, nil
 	}
 	if newProject {
 		remoteProject, err = backend.CreateProject(ctx, options.Project, "")
@@ -226,7 +234,7 @@ func (a *App) Init(ctx context.Context, options InitOptions, selectChoice Select
 	if err != nil {
 		return InitResult{}, fmt.Errorf("application %q (%s) was created, but the binding was not written: %w; run coolship link --application %q to bind it", name, created.UUID, err, name)
 	}
-	result := InitResult{Plan: plan, Target: outcome.result.Target, URL: created.Domains, Warnings: append(warnings, outcome.result.Warnings...)}
+	result := InitResult{Plan: plan, Target: outcome.result.Target, URL: created.Domains, Warnings: append(slices.Clone(plan.Warnings), outcome.result.Warnings...)}
 	if !options.Deploy {
 		return result, nil
 	}
@@ -665,7 +673,7 @@ func inspectEnvironment(ctx context.Context, backend Backend, remoteProject mode
 // chooseServer takes the named server, or the only usable one, or prompts
 // among the usable ones. A named server that Coolify does not consider usable
 // is accepted with a warning: the server decides at creation.
-func chooseServer(ctx context.Context, backend Backend, name string, selectChoice Selector) (models.Server, []string, error) {
+func chooseServer(ctx context.Context, backend Backend, name, current string, selectChoice Selector) (models.Server, []string, error) {
 	servers, err := backend.ListServers(ctx)
 	if err != nil {
 		return models.Server{}, nil, err
@@ -697,10 +705,14 @@ func chooseServer(ctx context.Context, backend Backend, name string, selectChoic
 	var choices []Choice
 	for _, server := range servers {
 		if server.IsUsable && server.IsReachable {
-			choices = append(choices, Choice{ID: server.UUID, Name: server.Name, Detail: server.IP})
+			choices = append(choices, Choice{ID: server.UUID, Name: server.Name, Detail: server.IP, Current: server.UUID == current})
 		}
 	}
-	id, err := choose(ctx, "server", choices, selectChoice)
+	pick := choose
+	if current != "" {
+		pick = ask
+	}
+	id, err := pick(ctx, "server", choices, selectChoice)
 	if err != nil {
 		return models.Server{}, nil, err
 	}

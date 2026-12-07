@@ -66,7 +66,7 @@ detection, ports, and Compose configuration.`,
 			// The confirmation shows the plan's warnings, so the result
 			// does not print those again.
 			confirmed := false
-			confirm := func(ctx context.Context, plan service.InitPlan) (bool, error) {
+			confirm := func(ctx context.Context, plan service.InitPlan) (service.InitDecision, error) {
 				confirmed = true
 				return prompter.ConfirmInit(ctx, plan)
 			}
@@ -170,24 +170,29 @@ func initWithSteps(ctx context.Context, app Application, options service.InitOpt
 	steps.Start(0)
 	current := 0
 	selectChoice := func(ctx context.Context, kind string, choices []service.Choice) (string, error) {
+		if current == -1 {
+			return choose(ctx, kind, choices)
+		}
 		steps.Pause()
 		defer steps.Resume()
 		return choose(ctx, kind, choices)
 	}
-	confirm := func(ctx context.Context, plan service.InitPlan) (bool, error) {
-		steps.Done(0, plan.Name+" on "+plan.Instance)
-		current = -1
+	confirm := func(ctx context.Context, plan service.InitPlan) (service.InitDecision, error) {
+		if current == 0 {
+			steps.Done(0, plan.Name)
+			current = -1
+		}
 		if !yes {
 			steps.Pause()
-			accepted, err := ask(ctx, plan)
-			if err != nil || !accepted {
-				return accepted, err
+			decision, err := ask(ctx, plan)
+			if err != nil || decision != service.InitCreate {
+				return decision, err
 			}
 			steps.Resume()
 		}
 		steps.Start(1)
 		current = 1
-		return true, nil
+		return service.InitCreate, nil
 	}
 	deploying := false
 	forward := func(event service.Event) error {
