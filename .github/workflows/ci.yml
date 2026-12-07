@@ -16,6 +16,9 @@ jobs:
   go:
     name: Go
     runs-on: ubuntu-latest
+    env:
+      GOCACHE: ${{ github.workspace }}/.cache/go-build
+      GOMODCACHE: ${{ github.workspace }}/.cache/go-mod
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -26,25 +29,19 @@ jobs:
           go-version-file: go.mod
 
       - name: Check formatting
-        run: |
-          unformatted=$(git ls-files -z -- '*.go' | xargs -0 gofmt -l)
-          if [ -n "$unformatted" ]; then
-            echo "::error::These files need gofmt:"
-            echo "$unformatted"
-            exit 1
-          fi
+        run: make check-format
 
       - name: Vet
-        run: go vet ./...
+        run: make vet
 
       - name: Test
-        run: go test ./...
+        run: make test
 
       - name: Test with the race detector
-        run: go test -race ./...
+        run: make test-race
 
       - name: Build
-        run: go build ./...
+        run: make build-all
 
   shellcheck:
     name: Shell scripts
@@ -54,30 +51,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Run shellcheck
-        # Checks scripts/*.sh and scripts/install.sh when present, plus any
-        # other file under scripts/ that declares a sh or bash shebang
-        # (scripts/go, scripts/build, scripts/release-notes).
-        run: |
-          set --
-          for file in scripts/*; do
-            [ -f "$file" ] || continue
-            case "$file" in
-              *.sh) set -- "$@" "$file" ;;
-              *)
-                if head -n 1 "$file" | grep -Eq '^#!.*\b(sh|bash)\b'; then
-                  set -- "$@" "$file"
-                fi
-                ;;
-            esac
-          done
-          if [ "$#" -eq 0 ]; then
-            echo "No shell scripts to check."
-            exit 0
-          fi
-          echo "Checking: $*"
-          # SC1007 misreads the POSIX idiom `CDPATH= cd ...` used by the
-          # scripts to neutralize CDPATH; it is not an assignment mistake.
-          shellcheck --exclude=SC1007 "$@"
+        run: make shellcheck
 
   installer:
     name: Installer
@@ -87,12 +61,4 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Run the installer tests
-        # scripts/install_test.sh exercises scripts/install.sh against a local
-        # fake of GitHub Releases (python3, curl, wget, tar). On ubuntu-latest
-        # sh is dash, so this is the strict POSIX run.
-        run: |
-          if [ ! -f scripts/install_test.sh ]; then
-            echo "No scripts/install_test.sh yet; nothing to run."
-            exit 0
-          fi
-          sh scripts/install_test.sh
+        run: make test-installer

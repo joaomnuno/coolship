@@ -52,7 +52,7 @@ A page may also carry an `icon`, drawn next to its title in the sidebar. The val
 
 Link to other pages with root-relative paths (`[deploy](/docs/commands/deploy)`). Besides Markdown, these components are available without imports: `Callout`, `Cards` and `Card`, `Steps` and `Step`, `Tabs` and `Tab`. They are rendered into plain Markdown for the `.md` pages and `llms-full.txt` by `lib/llm.ts`, and `lib/source.ts` lists them so that their children reach it as Markdown blocks; anything new you add to `components/mdx.tsx` needs an entry in both.
 
-Content is derived from the repository's `README.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, and each command's `--help` (`scripts/build`, then `bin/coolship <command> --help`). Do not document behavior the CLI does not have.
+Content is derived from the repository's `README.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, and each command's `--help` (`make build`, then `bin/coolship <command> --help`). Do not document behavior the CLI does not have.
 
 ## Layout
 

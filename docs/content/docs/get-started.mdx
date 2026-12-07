@@ -55,12 +55,12 @@ selection, unlinking, and machine-readable output.
 
 ### Build from source
 
-Coolship needs Go 1.26 or newer, matching `coolify-cli` so code can move upstream. Newer toolchains build it unchanged.
+Coolship needs Go 1.26 or newer, matching `coolify-cli` so code can move upstream. Run the version-stamped build with Make.
 
 ```bash
 git clone https://github.com/joaomnuno/coolship.git
 cd coolship
-scripts/build            # bin/coolship, version stamped from the nearest tag
+make build               # bin/coolship, version stamped from the nearest tag
 bin/coolship --version
 ```
 

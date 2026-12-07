@@ -67,6 +67,7 @@ coolship/
 ├── main.go                         # Composition, signals, process exit
 ├── go.mod
 ├── go.sum
+├── Makefile                        # Local build and verification targets shared with CI
 ├── scripts/go                      # Go wrapper keeping caches inside the repository
 ├── cmd/
 │   ├── root.go                     # NewRootCommand, shared flags, registration
@@ -557,6 +558,6 @@ Limits that remain, independent of the version:
 - **Pagination** is not assumed. A `Link` header advertising a next page is refused rather than treated as a complete candidate list.
 - **Deployment submission is never replayed.** The API defines no idempotency key, so an uncertain `POST /deploy` result is surfaced with the information needed to recover manually.
 
-Run focused behavioral tests while developing, then `./scripts/go test ./...`, `./scripts/go test -race ./...`, and `./scripts/go vet ./...` for a milestone.
+Run focused behavioral tests with `./scripts/go` while developing, then `make check` for the checks CI runs. `make build` stamps the local binary with `git describe`, and `make e2e` runs the live harness separately.
 
 The live server baseline is recorded above. The package boundaries, configuration precedence, binding semantics, and MVP command behavior are settled decisions.
