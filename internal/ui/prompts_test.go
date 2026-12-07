@@ -44,12 +44,12 @@ func TestConfirmInitPrintsWarningsBeforeTheQuestion(t *testing.T) {
 		Repository: "https://github.com/o/r", Branch: "main", BuildPack: "dockercompose", Path: "coolship.toml",
 		Warnings: []string{"No service has a domain yet."}}
 	accepted, err := prompter.ConfirmInit(context.Background(), plan)
-	if err != nil || accepted {
+	if err != nil || accepted != service.InitChangeServer {
 		t.Fatalf("accepted=%v err=%v", accepted, err)
 	}
 	out := diagnostic.String()
 	warning := strings.Index(out, "No service has a domain yet.")
-	question := strings.Index(out, "Create application web")
+	question := strings.Index(out, "What would you like to do?")
 	if warning < 0 || question < 0 || warning > question {
 		t.Fatalf("warning at %d, question at %d in:\n%s", warning, question, out)
 	}

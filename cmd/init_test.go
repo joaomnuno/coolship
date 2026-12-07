@@ -121,7 +121,7 @@ func TestInitPlanShowsTheSource(t *testing.T) {
 			if err != nil {
 				return service.InitResult{}, err
 			}
-			if !accepted {
+			if accepted != service.InitCreate {
 				return service.InitResult{}, service.ErrCancelled
 			}
 			return service.InitResult{Plan: plan}, nil
@@ -135,14 +135,14 @@ func TestInitPlanShowsTheSource(t *testing.T) {
 		rows     []string
 		absent   []string
 	}{
-		{"public", base, "Create application r on home?", []string{"Source:      public (cloned without credentials)", "Then:"}, nil},
+		{"public", base, "Review application r", []string{"Source:      public (cloned without credentials)", "Then:"}, nil},
 		{"github app", func() service.InitPlan { p := base; p.Source, p.GitHubApp = service.SourceGitHubApp, "docs"; return p }(),
-			"Create application r on home?", []string{"Source:      GitHub App docs"}, nil},
+			"Review application r", []string{"Source:      GitHub App docs"}, nil},
 		{"deploy key", func() service.InitPlan {
 			p := base
 			p.Source, p.DeployKey, p.Repository = service.SourceDeployKey, "ci", "git@github.com:o/r.git"
 			return p
-		}(), "Create application r on home?", []string{"Source:      deploy key ci", "git@github.com:o/r.git (branch main)"}, nil},
+		}(), "Review application r", []string{"Source:      deploy key ci", "git@github.com:o/r.git (branch main)"}, nil},
 		{"new deploy key", func() service.InitPlan {
 			p := base
 			p.Source, p.DeployKey, p.NewDeployKey, p.Repository = service.SourceDeployKey, "ci", true, "git@github.com:o/r.git"
@@ -151,12 +151,16 @@ func TestInitPlanShowsTheSource(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			root := cmd.NewRootCommand(confirmWith(test.plan), ui.Streams{In: strings.NewReader("n\n"), Out: &stdout, Err: &stderr, Interactive: true}, "test")
+			answer, prompt := "q\n", "What would you like to do?"
+			if test.plan.NewDeployKey {
+				answer, prompt = "n\n", "Confirm [y/N]:"
+			}
+			root := cmd.NewRootCommand(confirmWith(test.plan), ui.Streams{In: strings.NewReader(answer), Out: &stdout, Err: &stderr, Interactive: true}, "test")
 			root.SetArgs([]string{"init"})
 			if err := root.ExecuteContext(context.Background()); !errors.Is(err, service.ErrCancelled) || stdout.Len() != 0 || seen.Name != "r" {
 				t.Fatalf("declined: out=%q err=%v", stdout.String(), err)
 			}
-			for _, want := range append(test.rows, test.question, "Confirm [y/N]:") {
+			for _, want := range append(test.rows, test.question, prompt) {
 				if !strings.Contains(stderr.String(), want) {
 					t.Errorf("plan omits %q:\n%s", want, stderr.String())
 				}
@@ -179,7 +183,7 @@ func TestInitConfirmsOnlyInteractively(t *testing.T) {
 			if err != nil {
 				return service.InitResult{}, err
 			}
-			if !accepted {
+			if accepted != service.InitCreate {
 				return service.InitResult{}, service.ErrCancelled
 			}
 		}
@@ -199,12 +203,12 @@ func TestInitConfirmsOnlyInteractively(t *testing.T) {
 	}
 	// Interactive: the plan goes to stderr, the answer decides.
 	var stdout, stderr bytes.Buffer
-	root := cmd.NewRootCommand(app, ui.Streams{In: strings.NewReader("n\n"), Out: &stdout, Err: &stderr, Interactive: true}, "test")
+	root := cmd.NewRootCommand(app, ui.Streams{In: strings.NewReader("q\n"), Out: &stdout, Err: &stderr, Interactive: true}, "test")
 	root.SetArgs([]string{"init"})
 	if err := root.ExecuteContext(context.Background()); !errors.Is(err, service.ErrCancelled) || stdout.Len() != 0 {
 		t.Fatalf("declined: out=%q err=%v", stdout.String(), err)
 	}
-	for _, want := range []string{"Create application r on home?", "https://github.com/o/r (branch main)", "dockerfile, port 80", "Fresh (new)", "Master", "/p/coolship.toml [apps.web]", "Confirm [y/N]:"} {
+	for _, want := range []string{"Review application r", "https://github.com/o/r (branch main)", "dockerfile, port 80", "Fresh (new)", "Coolify instance: home", "Master", "/p/coolship.toml [apps.web]", "Cancel setup"} {
 		if !strings.Contains(stderr.String(), want) {
 			t.Errorf("plan omits %q: %q", want, stderr.String())
 		}
