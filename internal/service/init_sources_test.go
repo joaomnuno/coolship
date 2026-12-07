@@ -239,7 +239,7 @@ func TestInitGitHubAppIsCheckedBeforeCreation(t *testing.T) {
 		f := newBackend()
 		app, _, _ := testApp(f)
 		var plan InitPlan
-		declined := func(_ context.Context, p InitPlan) (bool, error) { plan = p; return false, nil }
+		declined := func(_ context.Context, p InitPlan) (InitDecision, error) { plan = p; return InitCancel, nil }
 		options := newOptions(t, InitOptions{GitHubApp: "docs-app"})
 		options.Yes = false
 		if _, err := app.Init(context.Background(), options, nil, declined, nil); !errors.Is(err, ErrCancelled) || f.calls["create-application"] != 0 || plan.GitHubApp != "docs-app" || plan.Source != SourceGitHubApp {
@@ -317,14 +317,14 @@ func TestInitDeployKeys(t *testing.T) {
 		dir := unlinkedDirectory(t)
 		options := InitOptions{Options: Options{CWD: dir}, Project: "Personal", CreateDeployKey: "fresh", Deploy: true}
 		var plan InitPlan
-		declined := func(_ context.Context, p InitPlan) (bool, error) { plan = p; return false, nil }
+		declined := func(_ context.Context, p InitPlan) (InitDecision, error) { plan = p; return InitCancel, nil }
 		if _, err := app.Init(context.Background(), options, nil, declined, nil); !errors.Is(err, ErrCancelled) || f.calls["create-key"] != 0 {
 			t.Fatalf("declined: err=%v calls=%v", err, f.calls)
 		}
 		if !plan.NewDeployKey || plan.DeployKey != "fresh" || plan.Source != SourceDeployKey || plan.Repository != "git@github.com:owner/new-app.git" {
 			t.Fatalf("plan %+v", plan)
 		}
-		accepted := func(context.Context, InitPlan) (bool, error) { return true, nil }
+		accepted := func(context.Context, InitPlan) (InitDecision, error) { return InitCreate, nil }
 		result, err := app.Init(context.Background(), options, nil, accepted, nil)
 		if err != nil || result.DeployKey == nil || f.calls["create-key"] != 1 || f.calls["create-application"] != 0 || f.calls["deploy"] != 0 {
 			t.Fatalf("result=%+v err=%v calls=%v", result, err, f.calls)

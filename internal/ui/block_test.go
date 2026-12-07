@@ -183,20 +183,25 @@ func TestConfirmInitPlanInsideABlock(t *testing.T) {
 	var diagnostic bytes.Buffer
 	streams := Streams{In: strings.NewReader("y\n"), Err: &diagnostic, Interactive: true, Block: testBlock(false, 90)}
 	accepted, err := NewPrompter(streams).ConfirmInit(context.Background(), plan)
-	if err != nil || !accepted {
+	if err != nil || accepted != service.InitCreate {
 		t.Fatalf("accepted=%v err=%v", accepted, err)
 	}
 	want := strings.Join([]string{
 		"┃ Warning: No service has a domain yet.",
-		"┃ Create application site on home?",
-		"┃   Repository       github.com/o/r (main), private",
-		"┃   Source           GitHub App docs",
-		"┃   Build pack       dockercompose",
-		"┃     Compose file   /compose.yml",
-		"┃   Project          Personal / production",
-		"┃   Server           Master",
-		"┃   Binding          ./coolship.toml",
-		"┃ Confirm [y/N]: ",
+		"┃ Review application site",
+		"┃   Repository         github.com/o/r (main), private",
+		"┃   Source             GitHub App docs",
+		"┃   Build pack         dockercompose",
+		"┃     Compose file     /compose.yml",
+		"┃   Project            Personal / production",
+		"┃   Coolify instance   home",
+		"┃   Server             Master",
+		"┃   Binding            ./coolship.toml",
+		"┃ What would you like to do?",
+		"┃   [y] Create application",
+		"┃   [n] Change server",
+		"┃   [q] Cancel setup",
+		"┃ Choice [y/n/q]: ",
 	}, "\n")
 	if diagnostic.String() != want {
 		t.Fatalf("plan\n got %q\nwant %q", diagnostic.String(), want)
