@@ -57,7 +57,7 @@ export function Tabs({
       <div
         role="tablist"
         aria-label={label}
-        className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-px sm:mx-0 sm:px-0 [scrollbar-width:none]"
+        className="flex flex-wrap gap-1 pb-px"
       >
         {items.map((item, index) => {
           const selected = item.value === active;

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
 import { installCommand, installScriptUrl } from "@/lib/site";
@@ -6,7 +5,7 @@ import { cn } from "./cn";
 import { TerminalFrame, Tokens } from "./code";
 import { tokenizeLine } from "./highlight";
 
-/** The install one-liner: highlighted, copyable, with the two links bun.com pairs it with. */
+/** The install command and a link to inspect its source. */
 export function InstallBlock({
   id,
   className,
@@ -24,7 +23,7 @@ export function InstallBlock({
         className="install-frame"
       >
         <div className="flex items-stretch">
-          <pre className="m-0 min-w-0 flex-1 overflow-x-auto px-4 py-3.5 font-mono text-[0.84rem] leading-relaxed sm:text-[0.9rem]">
+          <pre className="m-0 min-w-0 flex-1 px-4 py-3.5 font-mono text-[0.84rem] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] sm:text-[0.9rem]">
             <code>
               <Tokens tokens={tokenizeLine(installCommand, "bash")} />
             </code>
@@ -46,12 +45,6 @@ export function InstallBlock({
           View install script
           <ExternalLink className="size-3.5" aria-hidden="true" />
         </a>
-        <Link
-          href="/docs/get-started"
-          className="inline-flex items-center gap-1 underline-offset-4 hover:text-fd-foreground hover:underline"
-        >
-          Then follow the quickstart
-        </Link>
       </p>
     </div>
   );

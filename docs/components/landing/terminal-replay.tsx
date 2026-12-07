@@ -76,16 +76,6 @@ function buildFrames(script: ReplaySegment[]): Frame[] {
   return frames;
 }
 
-function transcript(script: ReplaySegment[]) {
-  return script
-    .map((segment) =>
-      [`$ ${segment.command}`, ...segment.output.map((line) => line.text)].join(
-        "\n",
-      ),
-    )
-    .join("\n\n");
-}
-
 /**
  * A wrapped line keeps its first row where it was and indents the rows after
  * it by two columns, so a long command or log line still reads as one line.
@@ -185,9 +175,10 @@ export function TerminalReplay({
   }, [status, frame, frames, last]);
 
   useEffect(() => {
+    if (status === "static") return;
     const element = scroller.current;
     if (element) element.scrollTop = element.scrollHeight;
-  }, [frame]);
+  }, [frame, status]);
 
   function toggle() {
     started.current = true;
@@ -271,7 +262,11 @@ export function TerminalReplay({
             ))}
           </code>
         </pre>
-        <pre className="sr-only">{transcript(script)}</pre>
+        <pre className="sr-only">
+          {frames[last].lines
+            .map((line) => (line.kind === "cmd" ? `$ ${line.text}` : line.text))
+            .join("\n")}
+        </pre>
         <div className="term-bar h-1" aria-hidden="true">
           <div
             className={cn(

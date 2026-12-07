@@ -10,7 +10,7 @@ export function Section({
   return (
     <section
       className={cn(
-        "mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 sm:py-28",
+        "mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-20",
         className,
       )}
       {...props}
