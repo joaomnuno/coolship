@@ -304,6 +304,8 @@ Last deployment: nmfvbbn3 finished (0cd7c4a) 12 min ago
 
 Deploy the linked application using the source and branch **already configured in Coolify**. This does not upload your worktree or push local commits.
 
+In an interactive terminal, `deploy` offers to link an unlinked project. Choose an existing application or create one, then Coolship continues the original deploy. Choosing **No** ends the command quietly. Noninteractive runs return `not_linked` with setup instructions.
+
 ```bash
 coolship deploy                  # wait for the deployment to finish
 coolship deploy --no-wait        # return the queued deployment UUID

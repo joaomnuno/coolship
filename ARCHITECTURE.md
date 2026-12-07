@@ -417,6 +417,8 @@ The five dry-run workflows return the typed plan before authorization or mutatio
 
 Inject stdin, stdout, stderr, and terminal capabilities. Human results and requested log data go to stdout. Prompts, progress, diagnostics, and debug information go to stderr. Disable animation on streams without a terminal. Resolve color independently for each stream using the saved preference, terminal detection, and overrides. Noninteractive execution must return promptly when input is missing. `--no-input` disables Coolship’s prompts, forms, and follow-up offers. `--yes` authorizes only the command’s action. Stop and restart still require confirmation or explicit approval.
 
+Interactive `deploy` handles a missing binding before rendering a diagnostic. When setup succeeds, the original deploy runs once with its original arguments. The setup command leaves deployment to that run.
+
 Use `--format json` for a stable finite result object. Long-running follow output uses newline-delimited JSON events, documented as a stream. JSON mode never mixes human progress into stdout. Render defined public results rather than serializing complete project contexts, credential structures, or raw API responses.
 
 Lower layers return typed errors and wrap causes with `%w`; no lower layer calls `os.Exit`, prints an error, or swallows repeated failures. Cobra returns errors to the process boundary. UI presents one diagnostic and maps usage/configuration failures, operation failures, and interruption to consistent exit statuses. Preserve useful distinctions such as authentication failure, missing target, ambiguous target, cancelled deployment, and uncertain submission.
