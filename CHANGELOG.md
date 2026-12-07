@@ -7,7 +7,7 @@ change command behavior; the changelog says when they do.
 
 ## [Unreleased]
 
-## [0.5.0] - 2026-12-05
+## [0.5.0] - 2026-12-07
 
 This release makes project targeting, prompts, and automation more consistent. Existing
 bindings and credentials still work. Review the [migration guide](docs/content/docs/guides/beta-migration.mdx) before running existing scripts. In particular, `unlink` now removes

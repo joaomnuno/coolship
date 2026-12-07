@@ -9,9 +9,11 @@ verification; it is not a test of the published binary.
 - [ ] Review the release PR, CI, both docs image smokes, and the
   [upgrade guide](content/docs/guides/beta-migration.mdx). Adjust the
   changelog date if publishing on a different day.
-- [ ] Confirm the release notes contain the v0.5.0 changes by running
-  `scripts/release-notes v0.5.0`. Keep keyring and managed services out of
-  this release.
+- [ ] Run `make check` for the same checks as CI. Run `make build` and inspect
+  `bin/coolship --version` for the local Git build stamp.
+- [ ] Run `scripts/release-notes v0.5.0` and confirm the notes include the
+  beta CLI changes and the new Make commands. Keyring and managed services
+  are planned for a later release.
 - [ ] Merge the approved PR, then create and push the annotated `v0.5.0` tag
   on the reviewed release commit. The Release workflow publishes the tagged
   sources; do not mark the release as a pre-release.
