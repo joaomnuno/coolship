@@ -379,7 +379,6 @@ function Verified() {
             </strong>{" "}
             <span className="text-fd-muted-foreground">
               The core checks ran on an isolated example app.
-              Coolify 4.3.19 changes none of the endpoints Coolship calls.
             </span>
           </span>
         </p>
