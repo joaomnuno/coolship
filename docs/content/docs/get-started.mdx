@@ -46,6 +46,13 @@ Overrides, as environment variables or flags (`sh -s -- --version 0.4.0 --dir /o
 |                        | `--preview [VERSION] [PATH]` |                    | Print the banner for VERSION at PATH without downloading anything    |
 |                        | `-q`, `--quiet`              |                    | Print only the installed path and version, a PATH hint, and errors   |
 
+### Upgrading from v0.4
+
+Use the regular install command to upgrade. Existing project bindings and
+saved credentials carry over. If you have scripts, check the
+[v0.5 migration guide](/docs/guides/beta-migration) for changes to target
+selection, unlinking, and machine-readable output.
+
 ### Build from source
 
 Coolship needs Go 1.26 or newer, matching `coolify-cli` so code can move upstream. Run the version-stamped build with Make.

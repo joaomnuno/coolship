@@ -375,11 +375,10 @@ function Verified() {
           />
           <span>
             <strong className="font-semibold">
-              Verified against Coolify {verifiedCoolifyVersion}.
+              Core workflows tested on Coolify {verifiedCoolifyVersion}.
             </strong>{" "}
             <span className="text-fd-muted-foreground">
-              The end-to-end suite ran every command against a live instance.
-              Coolify 4.3.19 changes none of the endpoints Coolship calls.
+              The core checks ran on an isolated example app.
             </span>
           </span>
         </p>
@@ -538,7 +537,7 @@ function SiteFooter() {
           © {new Date().getFullYear()} João Nuno. Coolship is an independent
           project, not affiliated with Coolify.
         </p>
-        <p>Verified against Coolify {verifiedCoolifyVersion}.</p>
+        <p>Core workflows tested on Coolify {verifiedCoolifyVersion}.</p>
       </div>
     </footer>
   );
