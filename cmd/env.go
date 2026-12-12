@@ -23,11 +23,20 @@ func newEnvCommand(app Application, options *commandOptions, streams ui.Streams,
 		Short: "Synchronize a local .env file with the linked application's variables",
 		Long: `Synchronize dotenv with Coolify. Use --preview for preview variables and
 --file - to stream dotenv on stdin or stdout.`,
-		Example: `  coolship env pull --target web --file - > .env.local
-  coolship env diff --target web --file - --json < .env.local
-  coolship env push --target web --file - --no-input --yes < .env.local`,
-		Args:        unknownSubcommand,
-		RunE:        func(command *cobra.Command, _ []string) error { return command.Help() },
+		Example: `  coolship env pull
+  coolship env diff
+  coolship env push --dry-run`,
+		Args: unknownSubcommand,
+		RunE: func(command *cobra.Command, _ []string) error {
+			_, err := fmt.Fprintln(command.OutOrStdout(), `Environment variables
+
+  coolship env pull   Update .env from Coolify
+  coolship env diff   Compare .env with Coolify
+  coolship env push   Apply changes from .env to Coolify
+
+Run coolship env --help for options.`)
+			return err
+		},
 		Annotations: map[string]string{menuAnnotation: menuSubcommandsOnly},
 	}
 	group.PersistentFlags().StringVar(&env.File, "file", ".env", "Dotenv file, relative to the application root; - uses stdin or stdout")
@@ -38,7 +47,7 @@ func newEnvCommand(app Application, options *commandOptions, streams ui.Streams,
 		Use:         "diff",
 		Annotations: map[string]string{targetAnnotation: targetFlag},
 		Short:       "Compare the local file with the remote variables",
-		Example: `  coolship env diff --target web
+		Example: `  coolship env diff
   coolship env diff --target web --file - --json < .env.local`,
 		Args: noArgs,
 		RunE: func(command *cobra.Command, _ []string) error {
@@ -68,7 +77,7 @@ func newEnvCommand(app Application, options *commandOptions, streams ui.Streams,
 		Short:       "Write the remote variables into the local file",
 		Long: `Write remote variables to the local file or to stdout with --file -.
 Dotenv output may contain secrets.`,
-		Example: `  coolship env pull --target web
+		Example: `  coolship env pull
   coolship env pull --target web --file - > .env.local`,
 		Args: noArgs,
 		RunE: func(command *cobra.Command, _ []string) error {
@@ -91,7 +100,8 @@ Dotenv output may contain secrets.`,
 		Short:       "Apply the local file to the remote variables",
 		Long: `Apply local dotenv values to Coolify. Use --file - to read stdin with --yes.
 Pruning requires a file on disk.`,
-		Example: `  coolship env push --target web --dry-run --json
+		Example: `  coolship env push --dry-run
+  coolship env push
   coolship env push --target web --file - --no-input --yes < .env.local`,
 		Args: noArgs,
 		RunE: func(command *cobra.Command, _ []string) error {

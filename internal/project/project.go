@@ -100,7 +100,7 @@ func Select(value Project, targetName, environmentOverride string) (Target, erro
 func choose(value Project, targetName string) (string, config.Binding, error) {
 	if !value.Config.Named() {
 		if targetName != "" && targetName != "default" {
-			return "", config.Binding{}, selectionError(fmt.Sprintf("%s has one target, [project], so target %q does not apply; run without --target or a target argument", configName(value), targetName))
+			return "", config.Binding{}, selectionError(targetName, nil, fmt.Sprintf("%s has one target, [project], so target %q does not apply; run without --target or a target argument", configName(value), targetName))
 		}
 		return "default", value.Config.Project, nil
 	}
@@ -108,7 +108,7 @@ func choose(value Project, targetName string) (string, config.Binding, error) {
 		binding, ok := value.Config.Apps[targetName]
 		if !ok {
 			names := value.Config.TargetNames()
-			return "", config.Binding{}, selectionError(fmt.Sprintf("no target named %q in %s%s; available: %s", targetName, configName(value), suggest.DidYouMean(targetName, names), strings.Join(names, ", ")))
+			return "", config.Binding{}, selectionError(targetName, names, fmt.Sprintf("no target named %q in %s%s; available: %s", targetName, configName(value), suggest.DidYouMean(targetName, names), strings.Join(names, ", ")))
 		}
 		return targetName, binding, nil
 	}
@@ -130,7 +130,8 @@ func choose(value Project, targetName string) (string, config.Binding, error) {
 		candidates = append(candidates, candidate{name: name, depth: strings.Count(root, string(filepath.Separator))})
 	}
 	if len(candidates) == 0 {
-		return "", config.Binding{}, selectionError("no target's root contains this directory; select one of: " + strings.Join(value.Config.TargetNames(), ", "))
+		names := value.Config.TargetNames()
+		return "", config.Binding{}, selectionError(targetName, names, "no target's root contains this directory; select one of: "+strings.Join(names, ", "))
 	}
 	sort.SliceStable(candidates, func(i, j int) bool { return candidates[i].depth > candidates[j].depth })
 	if len(candidates) > 1 && candidates[0].depth == candidates[1].depth {
@@ -140,19 +141,25 @@ func choose(value Project, targetName string) (string, config.Binding, error) {
 				names = append(names, c.name)
 			}
 		}
-		return "", config.Binding{}, selectionError(fmt.Sprintf("targets %s share the same root; select one explicitly", strings.Join(names, ", ")))
+		return "", config.Binding{}, selectionError(targetName, names, fmt.Sprintf("targets %s share the same root; select one explicitly", strings.Join(names, ", ")))
 	}
 	return candidates[0].name, value.Config.Apps[candidates[0].name], nil
 }
 
-// targetError reads as its own sentence rather than behind the
-// ErrTargetSelection text, and still matches it with errors.Is.
-type targetError struct{ message string }
+// TargetError carries the valid choices for an explicit selection.
+// A single [project] binding takes no named target.
+type TargetError struct {
+	Requested string
+	message   string
+	Names     []string
+}
 
-func (e *targetError) Error() string        { return e.message }
-func (e *targetError) Is(target error) bool { return target == ErrTargetSelection }
+func (e *TargetError) Error() string        { return e.message }
+func (e *TargetError) Is(target error) bool { return target == ErrTargetSelection }
 
-func selectionError(message string) error { return &targetError{message: message} }
+func selectionError(requested string, names []string, message string) error {
+	return &TargetError{message: message, Requested: requested, Names: names}
+}
 
 // configName is the configuration file's base name, as a developer would
 // refer to it: normally coolship.toml, or whatever --config named.

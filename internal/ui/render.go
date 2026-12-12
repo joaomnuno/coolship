@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/joaomnuno/coolship/internal/alias"
+	"github.com/joaomnuno/coolship/internal/problem"
 	"github.com/joaomnuno/coolship/internal/service"
 )
 
@@ -862,7 +863,17 @@ func (r *Renderer) Doctor(result service.DoctorResult) error {
 		"failed":  {"[FAIL]", "", redBold},
 		"skipped": {"[skip]", "", dim},
 	}
+	var credentialFailure string
 	for _, check := range result.Checks {
+		if r.namesOnly() && check.Status == "failed" {
+			// Context selection depends on the credential store. Show a shared failure once.
+			if check.Name == "Context" && credentialFailure != "" && check.Detail == credentialFailure {
+				continue
+			}
+			if check.Name == "Credentials" {
+				credentialFailure = check.Detail
+			}
+		}
 		known, ok := markers[check.Status]
 		marker := "[" + singleLine(check.Status) + "]"
 		if ok {
@@ -870,6 +881,15 @@ func (r *Renderer) Doctor(result service.DoctorResult) error {
 		}
 		line := marker + " " + singleLine(check.Name)
 		detail := singleLine(check.Detail)
+		if r.namesOnly() && check.Cause != nil {
+			if found, ok := problem.Classify(check.Cause); ok {
+				message, action := summary(found)
+				detail = singleLine(message)
+				if action != "" {
+					detail += "\n       " + singleLine(action)
+				}
+			}
+		}
 		// On a terminal the application check is rebuilt from its parts,
 		// with the UUID only above normal and the status in its colour; a
 		// pipe and JSON keep the detail as the service wrote it.

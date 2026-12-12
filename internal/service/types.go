@@ -422,6 +422,8 @@ type PreferencesReport struct {
 
 // Check is one doctor finding. Status is ok, warning, failed, or skipped.
 type Check struct {
+	// Cause lets the terminal explain a local failure without parsing Detail.
+	Cause  error  `json:"-"`
 	Name   string `json:"name"`
 	Status string `json:"status"`
 	Detail string `json:"detail,omitempty"`

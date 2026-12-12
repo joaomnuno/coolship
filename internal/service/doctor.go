@@ -31,12 +31,16 @@ func (a *App) Doctor(ctx context.Context, options Options) (DoctorResult, error)
 		}
 	}
 
+	localFailure := func(name string, err error) {
+		add(name, "failed", err.Error())
+		result.Checks[len(result.Checks)-1].Cause = err
+	}
 	var target project.Target
 	linked := false
 	p, err := project.Discover(project.Paths{CWD: options.CWD, ConfigPath: options.ConfigPath}, false)
 	switch {
 	case err != nil:
-		add("Project configuration", "failed", err.Error())
+		localFailure("Project configuration", err)
 	default:
 		add("Project configuration", "ok", p.ConfigPath)
 		if p.GitRoot == "" {
@@ -46,7 +50,7 @@ func (a *App) Doctor(ctx context.Context, options Options) (DoctorResult, error)
 		}
 		target, err = project.Select(p, options.Target, options.Environment)
 		if err != nil {
-			add("Binding", "failed", err.Error())
+			localFailure("Binding", err)
 		} else {
 			add("Binding", "ok", describeBinding(target))
 			linked = true
@@ -57,13 +61,13 @@ func (a *App) Doctor(ctx context.Context, options Options) (DoctorResult, error)
 	report := a.deps.InspectCredentials(authOptions)
 	switch {
 	case report.Err != nil && report.Source == "environment":
-		add("Credentials", "failed", report.Err.Error())
+		localFailure("Credentials", report.Err)
 	case report.Source == "environment":
 		add("Credentials", "ok", "COOLSHIP_URL and COOLSHIP_TOKEN")
 	case !report.Exists:
-		add("Credentials", "failed", auth.MissingCredentials(report.Path).Error())
+		localFailure("Credentials", auth.MissingCredentials(report.Path))
 	case report.Err != nil:
-		add("Credentials", "failed", report.Err.Error())
+		localFailure("Credentials", report.Err)
 	default:
 		detail := fmt.Sprintf("%s (%d instance%s", report.Path, len(report.Instances), plural(len(report.Instances)))
 		if report.Default != "" {
@@ -79,7 +83,7 @@ func (a *App) Doctor(ctx context.Context, options Options) (DoctorResult, error)
 	}
 	credentials, err := a.deps.ResolveCredentials(authOptions)
 	if err != nil {
-		add("Context", "failed", err.Error())
+		localFailure("Context", err)
 		return result, nil
 	}
 	add("Context", "ok", credentials.Name+" at "+credentials.URL)

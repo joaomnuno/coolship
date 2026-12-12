@@ -29,6 +29,9 @@ Exit status is 1 when any check fails. Warnings do not fail the command.`,
 				return err
 			}
 			if result.Failed {
+				if streams.OutTerminal && streams.ErrTerminal && streams.Trace.Level() == ui.VerbosityNormal {
+					return ui.Reported(service.ErrChecksFailed)
+				}
 				return service.ErrChecksFailed
 			}
 			return nil

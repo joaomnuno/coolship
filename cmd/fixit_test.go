@@ -69,7 +69,7 @@ func TestFixLoginRunsLoginThenTheCommandAgain(t *testing.T) {
 	if run.result != nil {
 		t.Fatalf("status after login: %v\nstderr: %s", run.result, run.err)
 	}
-	for _, want := range []string{"Error [no_credentials]:", "Coolship can run coolship login here", "Set it up now? [Y/n]", "Coolify URL ("} {
+	for _, want := range []string{"Error [no_credentials]:", "Log in now and continue with coolship status? [Y/n]", "Coolify URL ("} {
 		if !strings.Contains(run.err, want) {
 			t.Errorf("stderr lacks %q: %s", want, run.err)
 		}
@@ -258,6 +258,7 @@ func TestFixLinkWithInitLeavesDeployingToTheRerun(t *testing.T) {
 	linked := false
 	deploys := 0
 	app := fakeApplication{
+		contexts: func(service.Options) ([]auth.Instance, error) { return []auth.Instance{{Name: "home"}}, nil },
 		init: func(context.Context, service.InitOptions, service.Selector, service.ConfirmInit, service.Emitter) (service.InitResult, error) {
 			linked = true
 			return service.InitResult{Target: service.TargetInfo{Application: "web", ApplicationUUID: "a-1"}}, nil
@@ -488,5 +489,38 @@ func TestLinkHintsComeFromTheApplicationState(t *testing.T) {
 	_, diagnostic, err := executeInteractive(t, app, "", "link")
 	if err != nil || diagnostic != "Next:\n  coolship logs  read its logs\n  coolship open  open it in a browser\n" {
 		t.Fatalf("stderr %q, err %v", diagnostic, err)
+	}
+}
+
+func TestFirstDeployCanLogInAndLinkOnce(t *testing.T) {
+	for _, accept := range []bool{false, true} {
+		t.Run(map[bool]string{true: "login", false: "decline"}[accept], func(t *testing.T) {
+			s := &server{}
+			instance := newServer(t, s)
+			dir := projectDirectory(t)
+			path := filepath.Join(t.TempDir(), "config.json")
+			answers := "y\n1\nn\n"
+			if accept {
+				answers = "y\n1\ny\n" + instance.URL + "\nhome\n" + testToken + "\n1\n"
+			}
+			run := executeWithFix(t, path, dir, answers, "deploy", "--no-wait", "--target", "site")
+			if run.result != nil || !strings.Contains(run.err, "Log in to Coolify to continue?") || strings.Contains(run.err, "no_credentials") {
+				t.Fatalf("first deploy: %v\n%s", run.result, run.err)
+			}
+			if !accept {
+				for _, f := range []string{path, filepath.Join(dir, "coolship.toml")} {
+					if _, err := os.Stat(f); !os.IsNotExist(err) {
+						t.Fatalf("unexpected setup file %s: %v", f, err)
+					}
+				}
+				if len(s.counts()) != 0 {
+					t.Fatal(s.counts())
+				}
+			} else if data, err := os.ReadFile(filepath.Join(dir, "coolship.toml")); err != nil || !strings.Contains(string(data), "[apps.site]") {
+				t.Fatalf("target lost after login: %s %v", data, err)
+			} else if s.counts()["POST /api/v1/deploy"] != 1 {
+				t.Fatalf("requests %v\n%s", s.counts(), run.err)
+			}
+		})
 	}
 }
