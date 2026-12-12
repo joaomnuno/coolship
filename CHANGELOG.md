@@ -21,7 +21,7 @@ change command behavior; the changelog says when they do.
 ### Changed
 - Contributors built Coolship with `make build`, removed the binary with `make clean`, and ran the same checks as CI with `make check`.
 - Let users change servers from the `init` review without re-entering the source, project, environment, or build settings. The review labeled the Coolify instance separately.
-- Shortened command help and added examples for selectors, automation, and output formats.
+- Shortened the guides shown by `coolship` and `coolship env` and put everyday examples first. Kept the full reference under `--help`.
 - JSON failures returned one document with error details and any known partial result. Runtime log streams gained a final error event, and `dev` rejected JSON before running a child process.
 - Deployment commands honored `--logs` and `--no-logs` in terminals, pipes, and JSON. Hidden live logs produced a bounded excerpt on deployment failure.
 - `coolship init` in a terminal stopped repeating itself. After the confirmation it showed only what was new: the steps as they finished, one line `<application> is linked: <URL>`, the next steps, and `Deploy now? [y/N]`; the `Created application…` and `Linked project in…` blocks that restated the plan just approved were dropped there. `coolship link` ended the same way, with `<application> is linked.` after its checklist. Piped output, `--format json`, and `--verbose` or `--debug` runs kept the full result byte for byte, and a run that created only a deploy key kept its instructions.
@@ -32,6 +32,8 @@ change command behavior; the changelog says when they do.
 - The documentation site's sidebar was reorganised around the product rather than the directories the pages sit in: *Getting started*, *Concepts*, *Commands*, *Guides*, and *Platform* became section headings above flat lists of pages, so no folder had to be opened to see what a section holds, and each page carried a small icon next to its title. *Command reference* stayed the one entry that opens, since it holds a page per command, and it opened itself on any of them. *Changelog* and *Releases* moved from above the documentation to a *Resources* section at the end of the sidebar. `llms.txt` grouped its pages under the same headings.
 
 ### Fixed
+- Made terminal errors shorter, suggested valid targets and showed a missing login just once in `doctor`. Kept detailed diagnostics with `--verbose`, redirected stderr and JSON.
+- Offered login during interactive linking or creation when no credentials were saved, so first-time deployment could continue in one session.
 - Offered to link or create an application before an interactive deployment in an unlinked project and continued deployment after setup.
 - Kept help, version, and shell completion offline and free of release notices, including when global flags came before the command.
 - Environment push JSON reported keys without exposing their values.

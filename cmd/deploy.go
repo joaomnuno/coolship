@@ -17,9 +17,11 @@ func newDeployCommand(app Application, options *commandOptions, streams ui.Strea
 		Use:         "deploy",
 		Annotations: map[string]string{targetAnnotation: targetPositional},
 		Short:       "Deploy the linked application using its configured Coolify source",
-		Long: `Deploy the source and branch configured in Coolify. The remote deployment continues
-if you interrupt the local wait. Build logs stream on stderr.`,
-		Example: `  coolship deploy --target web --logs
+		Long: `Deploy the source and branch configured in Coolify. Local changes are not uploaded.
+The remote deployment continues if you interrupt the local wait.
+Use --logs to see the build log while you wait.`,
+		Example: `  coolship deploy
+  coolship deploy --logs
   coolship deploy --target web --no-wait --no-input --json
   coolship deploy --target web --quiet --no-logs`,
 		Args: targetArg(options),

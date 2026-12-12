@@ -189,11 +189,11 @@ func TestReleasedBuildKeepsHelpAndCompletionOffline(t *testing.T) {
 		want string
 	}{
 		{"bare", nil, "coolship link"},
-		{"global flags only", []string{"--quiet=false", "--no-color"}, "Get started"},
+		{"global flags only", []string{"--quiet=false", "--no-color"}, "First time here?"},
 		{"help", []string{"--no-input", "help", "init"}, "coolship init --target web"},
 		{"leaf help", []string{"--json", "env", "push", "--help"}, "coolship env push --target web --file - --no-input --yes"},
-		{"root help", []string{"--no-color", "--help"}, "coolship status --target web --json"},
-		{"env help", []string{"--no-color", "env"}, "coolship env pull --target web --file -"},
+		{"root help", []string{"--no-color", "--help"}, "coolship logs --follow"},
+		{"env help", []string{"--no-color", "env"}, "coolship env pull"},
 		{"long version", []string{"--context", "work", "--version"}, "coolship " + version},
 		{"short version", []string{"--no-input", "-v"}, "coolship " + version},
 		{"generate bash", []string{"--no-color", "completion", "bash"}, "__complete"},

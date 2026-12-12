@@ -10,6 +10,7 @@ import (
 
 	"github.com/joaomnuno/coolship/internal/problem"
 	"github.com/joaomnuno/coolship/internal/service"
+	"github.com/joaomnuno/coolship/internal/suggest"
 )
 
 // ExitCode maps successful, interrupted, input, and operational outcomes.
@@ -49,6 +50,9 @@ func ReportError(streams Streams, format string, err error) error {
 		return nil
 	}
 	report, catalogued := describeError(err)
+	if format == "human" && streams.ErrTerminal && streams.level() == VerbosityNormal && catalogued {
+		return writeSummary(streams, report, false)
+	}
 	textErr := writeErrorText(streams, report, catalogued)
 	var outputErr *outputWriteError
 	if format != "json" || errors.As(err, &outputErr) {
@@ -167,6 +171,68 @@ func describeError(err error) (problem.Problem, bool) {
 		return problem.Problem{Code: problem.CodeInvalidInput, Message: text}, false
 	}
 	return problem.Problem{Code: problem.CodeUnclassified, Message: text}, false
+}
+
+// ReportBeforeFix lets a setup prompt take the place of a redundant hint.
+func ReportBeforeFix(streams Streams, failure error, found problem.Problem) error {
+	if streams.ErrTerminal && streams.level() == VerbosityNormal && (found.Fix == problem.FixLogin || found.Fix == problem.FixLink) {
+		return writeSummary(streams, found, true)
+	}
+	return PrintError(streams, failure)
+}
+
+// summary keeps the action beside the problem. Keep the original
+// message for failures carrying operational details such as deployment IDs.
+func summary(report problem.Problem) (message, action string) {
+	message, action = report.Message, report.Hint
+	switch report.Code {
+	case problem.CodeNoCredentials:
+		message, action = "You’re not logged in to Coolify.", "Run coolship login to connect."
+	case problem.CodeNotLinked:
+		// An explicit missing --config carries the path in the message.
+		message = strings.Replace(message, "project is not linked", "This project isn’t linked to Coolify", 1)
+		action = "Run coolship link for an existing application or coolship init for a new one."
+	case problem.CodeTargetNotSelected:
+		if selection := report.Selection; selection != nil {
+			message = "Choose an application for this directory."
+			if selection.Requested != "" {
+				message = fmt.Sprintf("Unknown target %q%s.", selection.Requested, suggest.DidYouMean(selection.Requested, selection.Names))
+			}
+			switch len(selection.Names) {
+			case 0:
+				action = "This project has one application. Omit the target name."
+			case 1:
+				action = "Use --target " + selection.Names[0] + "."
+			default:
+				action = "Available targets: " + strings.Join(selection.Names, ", ") + ". Choose one with --target NAME."
+			}
+		}
+	case problem.CodeUnauthorized:
+		action = "Run coolship login with a valid token or check COOLSHIP_TOKEN."
+	case problem.CodeDeploymentTimeout:
+		action = "Coolify may still be deploying. Check coolship deployments."
+	case problem.CodeUncertainSubmission:
+		action = "Check coolship deployments before deploying again."
+	case problem.CodeAppNotRunning:
+		action = "Check coolship status before trying logs again."
+	}
+	return message, action
+}
+
+func writeSummary(streams Streams, report problem.Problem, prompt bool) error {
+	message, action := summary(report)
+	if prompt {
+		_, err := fmt.Fprintln(streams.Err, singleLine(message))
+		return err
+	}
+	if _, err := fmt.Fprintln(streams.Err, streams.errPalette().apply(redBold, "Error:"), singleLine(message)); err != nil {
+		return err
+	}
+	if action != "" {
+		_, err := fmt.Fprintln(streams.Err, singleLine(action))
+		return err
+	}
+	return nil
 }
 
 func writeErrorText(streams Streams, report problem.Problem, catalogued bool) error {

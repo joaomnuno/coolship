@@ -79,11 +79,8 @@ When a command fails in a way Coolship can set right, the error is printed as us
 
 ```text
 $ coolship status
-Error [no_credentials]: No Coolify credentials at /home/you/.config/coolify/config.json
-Hint: Run coolship login to save a Coolify URL and API token, or set COOLSHIP_URL and COOLSHIP_TOKEN.
-Docs: https://coolship.itrocas.com/docs/platform/errors#no_credentials
-Coolship can run coolship login here, then run coolship status again.
-Set it up now? [Y/n]
+You’re not logged in to Coolify.
+Log in now and continue with coolship status? [Y/n]
 ```
 
 Enter accepts. Once the fix is done the command runs again with the same arguments: at once when it only reads, and after `Continue with coolship deploy? [Y/n]` when it changes something (`deploy`, `preview`, `cancel`, `start`, `stop`, `restart`, `env push`, `domain set`), or when a page was opened and a person has to change the setting first. Declining, or leaving the fix, ends with the original error and its exit code. A command that fails again is reported as usual, with no second offer. No fix is offered for `login`, `logout`, `unlink`, `config`, or `alias`, and no login is offered while `COOLSHIP_URL` or `COOLSHIP_TOKEN` is set, since those win over any saved context.
@@ -111,10 +108,10 @@ Errors are printed once, on stderr, and classified into these codes at the proce
 
 ## Errors
 
-A failure Coolship recognizes is printed with its [error code](/docs/platform/errors), a hint, and a documentation link, on stderr:
+At normal verbosity a terminal shows a short message and an action. A setup question can take the place of the action. Verbose or debug output, redirected stderr and JSON retain the [error code](/docs/platform/errors), hint and documentation link for known errors.
 
 ```text
-$ coolship deploy
+$ coolship deploy --verbose
 Error [missing_permissions]: Coolify POST /deploy: HTTP 403 Forbidden: Missing required permissions: deploy
 Hint: The API token lacks a permission this command needs. Create a token with read, write, and deploy (build logs and secret values also need read:sensitive) under Keys & Tokens, API tokens, then run coolship login.
 Docs: https://coolify.io/docs/api/permissions

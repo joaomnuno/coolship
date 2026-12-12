@@ -1391,3 +1391,16 @@ func TestConfigShowsPreferencesAndBrokenFileWarnsOnce(t *testing.T) {
 		t.Fatalf("no report: out=%q err=%v", out, err)
 	}
 }
+
+func TestShortGuidesLeaveFullHelpAvailable(t *testing.T) {
+	for _, args := range [][]string{nil, {"env"}} {
+		out, diag, err := execute(t, nil, args...)
+		if err != nil || diag != "" || strings.Count(out, "\n") > 16 || !strings.Contains(out, "--help") || strings.Contains(out, "--target") {
+			t.Fatalf("%v: %q %q %v", args, out, diag, err)
+		}
+		full, _, err := execute(t, nil, append(args, "--help")...)
+		if err != nil || !strings.Contains(full, "Flags:") {
+			t.Fatalf("%v: %q %v", args, full, err)
+		}
+	}
+}

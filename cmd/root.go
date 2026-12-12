@@ -150,13 +150,30 @@ func NewRootCommand(app Application, streams ui.Streams, version string, opts ..
 		Use:   "coolship",
 		Short: "Project-local deployment workflows for Coolify",
 		Example: `  coolship link
-  coolship status --target web --json
-  coolship deploy --target web --no-logs`,
+  coolship deploy
+  coolship logs --follow`,
 		Version:       version,
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		Args:          unknownSubcommand,
-		RunE:          func(command *cobra.Command, _ []string) error { return command.Help() },
+		RunE: func(command *cobra.Command, _ []string) error {
+			_, err := fmt.Fprintln(command.OutOrStdout(), `Coolship · Deploy from this repository
+
+  coolship deploy     Deploy the source configured in Coolify
+  coolship status     Check what’s running
+  coolship logs       Read application logs
+  coolship open       Open the application in your browser
+  coolship env        Work with .env
+
+First time here?
+
+  coolship login      Connect to Coolify
+  coolship link       Use an existing application
+  coolship init       Create a new application
+
+Run coolship --help for all commands.`)
+			return err
+		},
 		PersistentPreRunE: func(command *cobra.Command, _ []string) error {
 			if options.json {
 				if command.Flags().Changed("format") && options.format != "json" {
@@ -491,8 +508,7 @@ func declaredCommands(c *cobra.Command, order declaredOrder) []*cobra.Command {
 // preferences warning: help, the completion scripts, and a bare invocation
 // of the root command. Cobra passes the found command to
 // PersistentPreRunE, so a bare `coolship` arrives here as the root command
-// itself, with no parent; its RunE prints the help page exactly like
-// `coolship help` does, so it is treated the same way.
+// itself, with no parent. Its short guide stays offline too.
 func offline(command *cobra.Command) bool {
 	if command.Parent() == nil {
 		return true
