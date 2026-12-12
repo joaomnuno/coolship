@@ -7,11 +7,12 @@ change command behavior; the changelog says when they do.
 
 ## [Unreleased]
 
-## [0.5.0] - 2026-12-07
+## [0.5.0] - 2026-12-12
 
-This release makes project targeting, prompts, and automation more consistent. Existing
-bindings and credentials still work. Review the [migration guide](docs/content/docs/guides/beta-migration.mdx) before running existing scripts. In particular, `unlink` now removes
-only the selected binding by default; use `--all` to remove them all.
+Existing projects and logins carry over. `coolship unlink` now removes only the
+selected binding. Use `--all` to remove every binding. Check the
+[migration guide](https://github.com/joaomnuno/coolship/blob/v0.5.0/docs/content/docs/guides/beta-migration.mdx)
+before running existing scripts.
 
 ### Added
 - Added a release checklist and a migration guide with command, automation, and JSON output examples.
@@ -26,6 +27,7 @@ only the selected binding by default; use `--all` to remove them all.
 
 ### Changed
 - Contributors built Coolship with `make build`, removed the binary with `make clean`, and ran the same checks as CI with `make check`.
+- Let users change servers from the `init` review without re-entering the source, project, environment, or build settings. The review labeled the Coolify instance separately.
 - Shortened command help and added examples for selectors, automation, and output formats.
 - JSON failures returned one document with error details and any known partial result. Runtime log streams gained a final error event, and `dev` rejected JSON before running a child process.
 - Deployment commands honored `--logs` and `--no-logs` in terminals, pipes, and JSON. Hidden live logs produced a bounded excerpt on deployment failure.
@@ -37,6 +39,7 @@ only the selected binding by default; use `--all` to remove them all.
 - The documentation site's sidebar was reorganised around the product rather than the directories the pages sit in: *Getting started*, *Concepts*, *Commands*, *Guides*, and *Platform* became section headings above flat lists of pages, so no folder had to be opened to see what a section holds, and each page carried a small icon next to its title. *Command reference* stayed the one entry that opens, since it holds a page per command, and it opened itself on any of them. *Changelog* and *Releases* moved from above the documentation to a *Resources* section at the end of the sidebar. `llms.txt` grouped its pages under the same headings.
 
 ### Fixed
+- Offered to link or create an application before an interactive deployment in an unlinked project and continued deployment after setup.
 - Kept help, version, and shell completion offline and free of release notices, including when global flags came before the command.
 - Environment push JSON reported keys without exposing their values.
 - Shell completion offered target names only where the command accepted one. `cancel` took one positional argument as a deployment ID and accepted `-t` to select the application. Commands that do not use an application target rejected `--target`.

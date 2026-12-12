@@ -359,6 +359,8 @@ The binding plan includes the original file fingerprint. Before writing, detect 
 
 `unlink` uses the shared target rules to remove a single local binding. `--all` explicitly removes every binding. The last removal deletes a bare file and retains a version-only unlinked file when comments remain. `init` is the one workflow that creates a remote resource, and only explicitly: it detects the repository and build pack, shows the complete plan, creates the application after confirmation (or `--yes`), and then hands the new application to the same binding step `link` uses — `writeBinding` composes the binding, verifies it through the resolver, and writes the file — so the two commands cannot drift. A directory whose target is already bound is refused before any request rather than re-pointed. Neither operation deletes a remote application.
 
+At the `init` review, changing servers refreshes the usable server list and updates the plan while retaining the other selections. The service waits for approval of the revised plan before creating any resources or writing the binding.
+
 ## 7. MVP command behavior and API boundary
 
 | Command | Service responsibility | Initial API operations under `/api/v1` |
@@ -414,6 +416,8 @@ The five dry-run workflows return the typed plan before authorization or mutatio
 ## 8. Terminal output and error handling
 
 Inject stdin, stdout, stderr, and terminal capabilities. Human results and requested log data go to stdout. Prompts, progress, diagnostics, and debug information go to stderr. Disable animation on streams without a terminal. Resolve color independently for each stream using the saved preference, terminal detection, and overrides. Noninteractive execution must return promptly when input is missing. `--no-input` disables Coolship’s prompts, forms, and follow-up offers. `--yes` authorizes only the command’s action. Stop and restart still require confirmation or explicit approval.
+
+Interactive `deploy` handles a missing binding before rendering a diagnostic. When setup succeeds, the original deploy runs once with its original arguments. The setup command leaves deployment to that run.
 
 Use `--format json` for a stable finite result object. Long-running follow output uses newline-delimited JSON events, documented as a stream. JSON mode never mixes human progress into stdout. Render defined public results rather than serializing complete project contexts, credential structures, or raw API responses.
 

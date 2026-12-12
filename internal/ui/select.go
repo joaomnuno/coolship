@@ -76,6 +76,27 @@ func terminalInput(streams Streams) (*os.File, *os.File, bool) {
 	return in, errTerminal, true
 }
 
+// LinkProjectNow offers setup before deploy reports a missing binding.
+func (p *Prompter) LinkProjectNow(ctx context.Context) (bool, error) {
+	if err := p.block.println(p.streams.Err, "This project isn’t linked to a Coolify application yet."); err != nil {
+		return false, err
+	}
+	const title = "Link this project now?"
+	in, terminal, ok := terminalInput(p.streams)
+	if !ok {
+		return p.YesNo(ctx, title, true)
+	}
+	yes := true
+	field := huh.NewConfirm().Title(title).Affirmative("Yes").Negative("No").Value(&yes)
+	keymap := huh.NewDefaultKeyMap()
+	keymap.Quit = key.NewBinding(key.WithKeys("esc", "ctrl+c"), key.WithHelp("esc", "cancel"))
+	form := huh.NewForm(huh.NewGroup(field)).WithTheme(pickerTheme(p.style)).WithKeyMap(keymap)
+	if err := p.runPickerForm(ctx, form, in, terminal); err != nil {
+		return false, err
+	}
+	return yes, nil
+}
+
 // pick runs the arrow-key selector on the terminal and returns the chosen ID.
 // Esc and Ctrl-C cancel. The picker is erased when it ends and leaves nothing
 // behind: the result that follows already names every chosen resource.
@@ -85,17 +106,10 @@ func (p *Prompter) pick(ctx context.Context, kind string, choices []service.Choi
 		height = rows
 	}
 	form, value := newPicker(kind, choices, height, p.style)
-	form.WithInput(in).
-		WithOutput(errTerminal).
-		WithProgramOptions(tea.WithoutSignalHandler(), tea.WithColorProfile(p.style.colorProfile()))
-	err := form.RunWithContext(ctx)
-	if ctxErr := ctx.Err(); ctxErr != nil {
-		return "", ctxErr
-	}
-	switch {
-	case errors.Is(err, huh.ErrUserAborted):
-		return "", service.ErrCancelled
-	case err != nil:
+	if err := p.runPickerForm(ctx, form, in, errTerminal); err != nil {
+		if errors.Is(err, ctx.Err()) || errors.Is(err, service.ErrCancelled) {
+			return "", err
+		}
 		return "", fmt.Errorf("select %s: %w", singleLine(kind), err)
 	}
 	for _, choice := range choices {
@@ -104,6 +118,20 @@ func (p *Prompter) pick(ctx context.Context, kind string, choices []service.Choi
 		}
 	}
 	return "", service.ErrCancelled
+}
+
+func (p *Prompter) runPickerForm(ctx context.Context, form *huh.Form, in, errTerminal *os.File) error {
+	form.WithInput(in).
+		WithOutput(errTerminal).
+		WithProgramOptions(tea.WithoutSignalHandler(), tea.WithColorProfile(p.style.colorProfile()))
+	err := form.RunWithContext(ctx)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return ctxErr
+	}
+	if errors.Is(err, huh.ErrUserAborted) {
+		return service.ErrCancelled
+	}
+	return err
 }
 
 // newPicker builds the Huh select behind pick, apart from its streams, so

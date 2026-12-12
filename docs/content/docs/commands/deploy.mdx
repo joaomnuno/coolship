@@ -9,6 +9,8 @@ coolship deploy [target] [flags]
 
 `deploy` submits one deployment of the linked application and, by default, waits for it to finish. It does not upload your worktree or push local commits; Coolify deploys from its configured source and branch. [Deployments](/docs/concepts/deployments) explains the model.
 
+If the project is unlinked, interactive `deploy` asks **Link this project now?** Choose **Yes** to link an existing application or create one, then deployment continues automatically. Choose **No** to exit quietly. Noninteractive runs return `not_linked` with setup instructions.
+
 In a terminal, the deployment is a checklist: the target, then the deployment and its stages — build, rolling update, and the container and cleanup that run inside the rolling update — ticking as Coolify's build log markers arrive, with a spinner and elapsed time on whatever is open. A finished deployment ends in one summary line and the URL; the deployment's UUID is in `--verbose` output and in `coolship deployments`. Collapsed logs produce a bounded excerpt on deployment failure. With `--verbose` or `--debug` no checklist is drawn: the plain stage and status lines print instead, with each finished stage's duration and the time since the deployment was queued, and the build log streams unless `--no-logs` or the `build_logs` preference collapses it.
 
 ```text

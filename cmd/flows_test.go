@@ -697,9 +697,9 @@ func TestInitCreatesThenEveryCommandResolvesIt(t *testing.T) {
 	if !errors.Is(err, service.ErrInput) || !strings.Contains(err.Error(), "--yes") || len(s.creations) != 0 {
 		t.Fatalf("without --yes: err=%v creations=%d", err, len(s.creations))
 	}
-	// Interactively, the plan is shown on stderr and declined.
-	_, diagnostic, err := run(t, instance.URL, dir, "n\n", "init", "--project", "Personal")
-	if !errors.Is(err, service.ErrCancelled) || !strings.Contains(diagnostic, "Create application "+name+" on") || !strings.Contains(diagnostic, "Master Ubuntu") || len(s.creations) != 0 {
+	// Declining creation revisits the server picker. Cancel from the revised plan.
+	_, diagnostic, err := run(t, instance.URL, dir, "n\n1\nq\n", "init", "--project", "Personal")
+	if !errors.Is(err, service.ErrCancelled) || strings.Count(diagnostic, "Review application "+name) != 2 || !strings.Contains(diagnostic, "Select server:") || !strings.Contains(diagnostic, "Master Ubuntu") || len(s.creations) != 0 {
 		t.Fatalf("declined: err=%v stderr=%q", err, diagnostic)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "coolship.toml")); !os.IsNotExist(err) {
@@ -771,7 +771,7 @@ func TestInitCreatesComposeApplications(t *testing.T) {
 	}
 	// The compose file wins over the Dockerfile, is named in the plan, and
 	// the services' domains travel with the request; the port is Coolify's.
-	_, diagnostic, err := run(t, instance.URL, dir, "n\n", "init", "--project", "Personal", "--compose-domain", "web=https://web.example.com")
+	_, diagnostic, err := run(t, instance.URL, dir, "q\n", "init", "--project", "Personal", "--compose-domain", "web=https://web.example.com")
 	if !errors.Is(err, service.ErrCancelled) || !strings.Contains(diagnostic, "Build pack:  dockercompose\n") || !strings.Contains(diagnostic, "Compose file: /compose.yml") || !strings.Contains(diagnostic, "Service web: https://web.example.com") || strings.Contains(diagnostic, "port") {
 		t.Fatalf("declined: err=%v stderr=%q", err, diagnostic)
 	}
@@ -808,7 +808,7 @@ func TestInitPrintsAConfirmedWarningOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, diagnostic, err := run(t, instance.URL, dir, "y\n", "init", "--project", "Personal", "--name", "stack")
-	if err != nil || strings.Count(diagnostic, "No service has a domain") != 1 || strings.Index(diagnostic, "No service has a domain") > strings.Index(diagnostic, "Create application stack") {
+	if err != nil || strings.Count(diagnostic, "No service has a domain") != 1 || strings.Index(diagnostic, "No service has a domain") > strings.Index(diagnostic, "Review application stack") {
 		t.Fatalf("err=%v stderr=%q", err, diagnostic)
 	}
 	if !strings.HasPrefix(out, "Created application stack (app-stack) from ") || !strings.Contains(out, "\nLinked project in ") || !strings.Contains(out, "\nApplication: stack (app-stack)\n") || strings.Contains(out+diagnostic, "┃") {

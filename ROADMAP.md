@@ -64,11 +64,12 @@ This milestone shipped in v0.4.0 on 2026-09-16.
 - [x] Add the JSON alias and preserve error details and partial results. [#121](https://github.com/joaomnuno/coolship/issues/121)
 - [x] Support dotenv stdin and stdout without temporary secret files. [#122](https://github.com/joaomnuno/coolship/issues/122)
 - [x] Add shared dry-run plans for the first five workflows. [#123](https://github.com/joaomnuno/coolship/issues/123)
+- [x] Let users change servers at the `init` review and keep the rest of the plan. [#146](https://github.com/joaomnuno/coolship/issues/146)
 - [x] Add offline context inspection and saved default selection. [#124](https://github.com/joaomnuno/coolship/issues/124)
 - [x] Align command help, examples, and offline shell completion. [#125](https://github.com/joaomnuno/coolship/issues/125)
 - [x] Verify the beta release matrix and write the migration guide. [#126](https://github.com/joaomnuno/coolship/issues/126) · [Validation](docs/beta-validation.md) · [Migration guide](docs/content/docs/guides/beta-migration.mdx)
 
-## Milestone 4: secure credentials and stack services (after v0.5)
+## Milestone 4: secure credentials and stack services (v0.5)
 
 This milestone does two things. Developers who want it can keep the Coolify token out of plaintext, and a project can declare the databases and services its application needs in `coolship.toml`, next to the application in the linked Coolify project. The existing rules still apply. The token is never a flag. Nothing is created until the developer has seen a plan. Nothing is deleted implicitly.
 
@@ -135,7 +136,7 @@ Creating a database takes time, can open a public port, and adds a resource that
 
 The recommendation is the third option. It is the only one in which a developer sees a plan before anything is created and can still create services in a single step. `init` can offer to run `services apply` when the file already declares services.
 
-## Milestone 5: the stack on your machine (after Milestone 4)
+## Milestone 5: the stack on your machine (v0.6)
 
 Today `coolship dev` runs a local process with the target's remote Coolify variables injected (`cmd/dev.go`, `internal/service/dev.go`). This milestone runs the declared services, and optionally the application, on the developer's machine in Docker. The goal is similar to what Miniflare does for Wrangler. The approach follows `supabase start` and `encore run`: Coolship would start real images and not emulate anything in its own process. It would drive the `docker compose` command through an injected runner, as it drives `git` today, so the module would gain no Docker SDK.
 
@@ -195,4 +196,4 @@ These are ideas for where Coolship could go, not commitments. None of them has a
 
 ## Scope
 
-Coolship works inside one linked Coolify project. The plan for Milestone 4 is to create the databases and services a project declares, next to the application in that project and environment, and only after showing a plan. The plan for Milestone 5 is to run that stack locally in Docker using real images, without emulating anything in its own process. Server administration, proxy orchestration, and automatic GitHub integration stay out of scope.
+Coolship works inside one linked Coolify project. The plan for v0.5 is to create the databases and services a project declares, next to the application in that project and environment, and only after showing a plan. The plan for v0.6 is to run that stack locally in Docker using real images, without emulating anything in its own process. Server administration, proxy orchestration, and automatic GitHub integration stay out of scope.

@@ -185,16 +185,20 @@ Create a Coolify application for the current repository, then link it — the fi
 
 ```text
 $ coolship init
-┃ ✓ Plan the application          0:01  my-app on home
-┃ Create application my-app on home?
-┃   Repository     github.com/you/my-app (main)
-┃   Source         public (cloned without credentials)
-┃   Build pack     dockerfile, port 80
-┃     Dockerfile   /Dockerfile
-┃   Project        Personal / production
-┃   Server         Master Ubuntu
-┃   Binding        ./coolship.toml
-┃ Confirm [y/N]: y
+┃ ✓ Plan the application          0:01  my-app
+┃ Review application my-app
+┃   Repository         github.com/you/my-app (main)
+┃   Source             public (cloned without credentials)
+┃   Build pack         dockerfile, port 80
+┃     Dockerfile       /Dockerfile
+┃   Project            Personal / production
+┃   Coolify instance   home
+┃   Server             Master Ubuntu
+┃   Binding            ./coolship.toml
+┃ What would you like to do?
+┃ > Create application
+┃   Change server
+┃   Cancel setup
 ┃ ✓ Create the application        0:02  my-app
 ┃ ✓ Write coolship.toml           0:00
 ┃ my-app is linked: https://9f8e7d6c.coolify.example.com
@@ -202,6 +206,8 @@ $ coolship init
 ┃   coolship domain set URL  replace the generated domain with your own
 ┃ Deploy now? [y/N]
 ```
+
+Choose **Change server** or press `n` at the review to return to the server picker with the rest of the plan intact. Coolship shows the revised plan before creating anything. **Cancel setup** ends the run.
 
 In a terminal the whole run is one block behind a left bar, and after the confirmation it shows only what is new: the steps as they finish, one line with the application and its URL, the next steps, and the closing question. A repository that could not be read without credentials is marked `private` on the Repository line; `--verbose` prints what `git ls-remote` said. Piped output, `--format json`, and `--verbose` or `--debug` runs draw no bar and keep the full result:
 
@@ -297,6 +303,8 @@ Last deployment: nmfvbbn3 finished (0cd7c4a) 12 min ago
 ### `coolship deploy`
 
 Deploy the linked application using the source and branch **already configured in Coolify**. This does not upload your worktree or push local commits.
+
+In an interactive terminal, `deploy` offers to link an unlinked project. Choose an existing application or create one, then Coolship continues the original deploy. Choosing **No** ends the command quietly. Noninteractive runs return `not_linked` with setup instructions.
 
 ```bash
 coolship deploy                  # wait for the deployment to finish

@@ -210,8 +210,50 @@ func TestFixLinkOffersLinkThenRunsTheCommandAgain(t *testing.T) {
 	}
 }
 
-// Init run as the fix for deploy leaves deploying to the rerun: no "Deploy
-// now?" and no deploy hint, so one deploy queues one deployment.
+func TestDeployOffersSetupBeforeAnyError(t *testing.T) {
+	for _, test := range []struct {
+		name, answers string
+		flags         []string
+		deploys       int
+	}{
+		{name: "link and deploy", answers: "y\n1\n1\n", deploys: 1},
+		{name: "decline", answers: "n\n"},
+		{name: "no input", flags: []string{"--no-input"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			s := &server{}
+			instance := newServer(t, s)
+			dir := projectDirectory(t)
+			configPath := filepath.Join(t.TempDir(), "config.json")
+			saveContext(t, configPath, "home", instance.URL, testToken)
+			run := executeWithFix(t, configPath, dir, test.answers, append([]string{"deploy", "--no-wait"}, test.flags...)...)
+			if count := s.counts()["POST /api/v1/deploy"]; count != test.deploys {
+				t.Fatalf("got %d deploy requests, want %d\nstderr: %s", count, test.deploys, run.err)
+			}
+			if len(test.flags) != 0 {
+				var stderr bytes.Buffer
+				_ = ui.ReportError(ui.Streams{Err: &stderr}, "human", run.result)
+				if ui.ExitCode(run.result) != 2 || run.err != "" || !strings.Contains(stderr.String(), "Error [not_linked]:") {
+					t.Fatalf("noninteractive error %v, output %q, diagnostic %q", run.result, run.err, stderr.String())
+				}
+				return
+			}
+			if run.result != nil || !strings.HasPrefix(run.err, "This project isn’t linked to a Coolify application yet.\nLink this project now?") {
+				t.Fatalf("error %v, stderr %q", run.result, run.err)
+			}
+			for _, unwanted := range []string{"Error [not_linked]", "Hint:", "Docs:", "Continue with coolship deploy?"} {
+				if strings.Contains(run.err, unwanted) {
+					t.Errorf("unexpected %q in %q", unwanted, run.err)
+				}
+			}
+			if test.deploys == 0 && (run.out != "" || strings.Contains(run.err, "Select how to link")) {
+				t.Fatalf("declining should end at the question: stdout %q, stderr %q", run.out, run.err)
+			}
+		})
+	}
+}
+
+// Init run as setup for deploy leaves deploying to the original command.
 func TestFixLinkWithInitLeavesDeployingToTheRerun(t *testing.T) {
 	linked := false
 	deploys := 0
@@ -231,15 +273,15 @@ func TestFixLinkWithInitLeavesDeployingToTheRerun(t *testing.T) {
 			return service.DeployResult{DeploymentUUID: "d-1", Status: "finished"}, nil
 		},
 	}
-	// 2 picks init; y would answer a "Deploy now?", and Enter continues.
+	// Yes opens setup, then 2 picks init.
 	var out, diagnostic bytes.Buffer
-	err := cmd.Execute(context.Background(), app, ui.Streams{In: strings.NewReader("2\ny\n"), Out: &out, Err: &diagnostic, Interactive: true},
+	err := cmd.Execute(context.Background(), app, ui.Streams{In: strings.NewReader("y\n2\n"), Out: &out, Err: &diagnostic, Interactive: true},
 		"test", []string{"deploy"})
 	if err != nil || deploys != 2 {
 		t.Fatalf("err %v, deploys %d\nstderr: %s", err, deploys, diagnostic.String())
 	}
 	if strings.Contains(diagnostic.String(), "Deploy now?") || strings.Contains(diagnostic.String(), "coolship deploy ") ||
-		!strings.Contains(diagnostic.String(), "Continue with coolship deploy? [Y/n]") {
+		strings.Contains(diagnostic.String(), "Continue with coolship deploy?") {
 		t.Fatalf("stderr: %s", diagnostic.String())
 	}
 }

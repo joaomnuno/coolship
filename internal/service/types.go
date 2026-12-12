@@ -120,7 +120,15 @@ type InitPlan struct {
 	Directory string `json:"-"`
 }
 
-type ConfirmInit func(context.Context, InitPlan) (bool, error)
+type InitDecision uint8
+
+const (
+	InitCancel InitDecision = iota
+	InitCreate
+	InitChangeServer
+)
+
+type ConfirmInit func(context.Context, InitPlan) (InitDecision, error)
 
 type InitResult struct {
 	Plan   InitPlan   `json:"plan"`

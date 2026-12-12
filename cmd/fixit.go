@@ -25,8 +25,9 @@ import (
 // setting. After a fix the command runs again with the same arguments: at
 // once when it only reads, after "Continue with coolship X?" when it changes
 // something. Declining, or a fix that does not finish, returns the original
-// failure, already printed, with its exit code. A failure of the rerun is
-// returned as it is; there is never a second offer.
+// failure, already printed, with its exit code. An unlinked deploy instead
+// offers setup before any diagnostic and resumes immediately after setup.
+// A failure of the rerun is returned as it is; there is never a second offer.
 func Execute(ctx context.Context, app Application, streams ui.Streams, version string, args []string, opts ...Option) error {
 	streams = sharedInput(streams.Normalized())
 	root := NewRootCommand(app, streams, version, opts...)
@@ -99,10 +100,13 @@ func (f *fixer) offer(ctx context.Context, failure error) error {
 	if !ok || !f.feasible(found) {
 		return failure
 	}
+	prompter := ui.NewPrompter(f.streams)
+	if found.Code == problem.CodeNotLinked && f.followUp == "" && f.name() == "deploy" {
+		return f.offerDeploySetup(ctx, prompter)
+	}
 	if err := ui.ReportError(f.streams, "human", failure); err != nil {
 		return failure
 	}
-	prompter := ui.NewPrompter(f.streams)
 	args, fixed, err := f.fix(ctx, prompter, found)
 	switch {
 	case ctx.Err() != nil:
@@ -128,6 +132,18 @@ func (f *fixer) offer(ctx context.Context, failure error) error {
 		}
 	}
 	return f.execute(ctx, args)
+}
+
+func (f *fixer) offerDeploySetup(ctx context.Context, prompter *ui.Prompter) error {
+	yes, err := prompter.LinkProjectNow(ctx)
+	if err != nil || !yes {
+		return err
+	}
+	linked, err := f.linkProject(ctx, prompter, globalArgs(f.root))
+	if err != nil || !linked {
+		return err
+	}
+	return f.execute(ctx, f.args)
 }
 
 // eligible reports whether anyone is there to accept a fix for this command.
@@ -195,23 +211,28 @@ func (f *fixer) fix(ctx context.Context, prompter *ui.Prompter, found problem.Pr
 		}
 		return f.args, true, f.execute(ctx, append([]string{"login", "--url=" + address, "--name=" + name, "--replace"}, loginGlobals...))
 	case problem.FixLink:
-		choice, err := prompter.Select(ctx, "how to link this directory", []service.Choice{
-			{ID: "link", Name: "Link an existing application (coolship link)"},
-			{ID: "init", Name: "Create a new application (coolship init)"},
-			{ID: "leave", Name: "Leave"},
-		})
-		if err != nil || choice == "leave" {
-			return nil, false, err
-		}
-		// The failed command runs next, so link or init must not deploy or
-		// suggest deploying: deploy after init would otherwise queue twice.
-		return f.args, true, f.execute(ctx, append([]string{choice}, globals...), withRerunPending())
+		linked, err := f.linkProject(ctx, prompter, globals)
+		return f.args, linked, err
 	case problem.FixPickContext:
 		return f.pickContext(ctx, prompter, found, loginGlobals)
 	case problem.FixOpenURL:
 		return f.openPage(ctx, prompter, found, loginGlobals)
 	}
 	return nil, false, nil
+}
+
+func (f *fixer) linkProject(ctx context.Context, prompter *ui.Prompter, globals []string) (bool, error) {
+	choice, err := prompter.Select(ctx, "how to link this directory", []service.Choice{
+		{ID: "link", Name: "Link an existing application (coolship link)"},
+		{ID: "init", Name: "Create a new application (coolship init)"},
+		{ID: "leave", Name: "Leave"},
+	})
+	if err != nil || choice == "leave" {
+		return false, err
+	}
+	// The original command runs next. Setup leaves deployment to that command.
+	err = f.execute(ctx, append([]string{choice}, globals...), withRerunPending())
+	return err == nil, err
 }
 
 // pickContext offers the saved contexts, a login, or leaving. A saved
