@@ -884,7 +884,10 @@ func (r *Renderer) Doctor(result service.DoctorResult) error {
 		if r.namesOnly() && check.Cause != nil {
 			if found, ok := problem.Classify(check.Cause); ok {
 				message, action := summary(found)
-				detail = singleLine(strings.TrimSpace(message + " " + action))
+				detail = singleLine(message)
+				if action != "" {
+					detail += "\n       " + singleLine(action)
+				}
 			}
 		}
 		// On a terminal the application check is rebuilt from its parts,

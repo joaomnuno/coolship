@@ -238,6 +238,9 @@ func TestDoctorGroupsRepeatedCredentialFailureOnlyOnTerminal(t *testing.T) {
 	}{{true, 1}, {false, 2}} {
 		var out bytes.Buffer
 		err := NewRenderer(Streams{Out: &out, OutTerminal: test.terminal}, "human").Doctor(result)
+		if test.terminal && !strings.Contains(out.String(), "\n       Run coolship login") {
+			t.Fatalf("missing action line: %q", out.String())
+		}
 		if err != nil || strings.Count(out.String(), "coolship login") != test.count || strings.Contains(out.String(), "/missing") == test.terminal {
 			t.Fatalf("%q %v", out.String(), err)
 		}
