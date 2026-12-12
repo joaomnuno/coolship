@@ -1,11 +1,11 @@
 ---
-title: Migrate to the beta CLI
-description: Update existing Coolship commands and scripts for the beta CLI consistency changes.
+title: Upgrade to Coolship v0.5
+description: Update existing Coolship commands and scripts for v0.5.0.
 ---
 
-The beta keeps existing project configuration and saved credentials. Update commands that select targets, automate changes, or parse output. This is a pre-1.0 release and future minor releases can still change command behavior.
+Coolship v0.5.0 keeps existing project configuration and saved credentials. Update commands that select targets, automate changes, or parse output. This is a pre-1.0 release and future minor releases can still change command behavior.
 
-| Workflow | Before | Beta |
+| Workflow | v0.4 | v0.5 |
 | --- | --- | --- |
 | Select an app in a monorepo | `coolship deploy web` | `coolship deploy --target web` |
 | Cancel a named deployment | `coolship cancel web DEPLOYMENT_ID --yes` | `coolship cancel DEPLOYMENT_ID --target web --no-input --yes` |

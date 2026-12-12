@@ -1,6 +1,6 @@
 # Beta CLI release validation
 
-This matrix covers the core consistency milestone in [#111](https://github.com/joaomnuno/coolship/issues/111) and its release gate in [#126](https://github.com/joaomnuno/coolship/issues/126). The tests use the real Cobra tree, temporary files, injected terminal and pipe streams, and controlled HTTP servers.
+This matrix covers the core consistency milestone in [#111](https://github.com/joaomnuno/coolship/issues/111) and its release gate in [#126](https://github.com/joaomnuno/coolship/issues/126). The tests use the real Cobra tree, temporary files, injected terminal and pipe streams, and controlled HTTP servers. Use the [v0.5 release checklist](beta-release-checklist.md) for the tagged binary and deployed docs.
 
 | Scenario | Verified behavior | Test evidence |
 | --- | --- | --- |

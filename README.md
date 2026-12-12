@@ -645,7 +645,7 @@ Both are required together, and the pair cannot be combined with `--context` or 
 
 ## Output and exit codes
 
-See the [beta migration guide](docs/content/docs/guides/beta-migration.mdx) for changes to existing scripts and the [release matrix](docs/beta-validation.md) for what was verified.
+See the [v0.5 migration guide](docs/content/docs/guides/beta-migration.mdx) for changes to existing scripts and the [release matrix](docs/beta-validation.md) for what was verified.
 
 Results go to stdout; prompts, progress, and diagnostics go to stderr, so piping stdout stays useful. `--format json` prints one result object, and `logs --format json` prints newline-delimited events.
 
