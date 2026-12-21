@@ -7,6 +7,8 @@ change command behavior; the changelog says when they do.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-21
+
 ### Added
 - Added a beta migration guide with command, automation, and JSON output examples.
 - Added offline `context list`, `context current`, and `context use` for inspecting saved and effective contexts and choosing a default without re-entering a token.
@@ -236,7 +238,8 @@ example repository and an isolated project on that instance.
 - Verified against Coolify 4.3.18; the 4.3.19 source has no changes to any endpoint used. Other versions are untested.
 - Requires Go 1.26 to build, matching `coolify-cli`.
 
-[Unreleased]: https://github.com/joaomnuno/coolship/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/joaomnuno/coolship/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/joaomnuno/coolship/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/joaomnuno/coolship/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/joaomnuno/coolship/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/joaomnuno/coolship/compare/v0.1.0...v0.2.0
