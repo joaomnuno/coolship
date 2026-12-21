@@ -11,7 +11,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/joaomnuno/coolship/internal/auth"
 	"github.com/joaomnuno/coolship/internal/coolify"
+	"github.com/joaomnuno/coolship/internal/problem"
+	"github.com/joaomnuno/coolship/internal/project"
 	"github.com/joaomnuno/coolship/internal/service"
 )
 
@@ -177,5 +180,82 @@ func TestPartialJSONWriteSuppressesSecondDocument(t *testing.T) {
 	}
 	if reportErr := ReportError(streams, "json", StreamError(err)); reportErr != nil || out.writes != 1 || !strings.Contains(diagnostic.String(), "short write") {
 		t.Fatalf("writes=%d stderr=%q error=%v", out.writes, diagnostic.String(), reportErr)
+	}
+}
+
+func TestTerminalSetupErrors(t *testing.T) {
+	var out, diagnostic bytes.Buffer
+	streams := Streams{ErrTerminal: true, Err: &diagnostic, Out: &out, Trace: NewTrace(&diagnostic)}
+	failure := auth.MissingCredentials("/missing")
+	if err := PrintError(streams, failure); err != nil || diagnostic.String() != "Error: You’re not logged in to Coolify.\nRun coolship login to connect.\n" {
+		t.Fatalf("error %v text %q", err, diagnostic.String())
+	}
+	diagnostic.Reset()
+	found, _ := problem.Classify(failure)
+	if err := ReportBeforeFix(streams, failure, found); err != nil || diagnostic.String() != "You’re not logged in to Coolify.\n" {
+		t.Fatalf("error %v text %q", err, diagnostic.String())
+	}
+	for _, format := range []string{"json", "human"} {
+		diagnostic.Reset()
+		if format == "human" {
+			streams.Trace.SetLevel(VerbosityVerbose)
+		}
+		if err := ReportError(streams, format, failure); err != nil || !strings.Contains(diagnostic.String(), "[no_credentials]") || !strings.Contains(diagnostic.String(), "Docs:") {
+			t.Fatalf("%s: %q %v", format, diagnostic.String(), err)
+		}
+		if format == "json" && !strings.Contains(out.String(), `"code":"no_credentials"`) {
+			t.Fatal(out.String())
+		}
+	}
+}
+
+func TestTargetSelectionHelp(t *testing.T) {
+	for _, test := range []struct {
+		names           []string
+		requested, want string
+	}{
+		{[]string{"site"}, "", "Use --target site."},
+		{[]string{"site", "worker"}, "missing", "Available targets: site, worker."},
+		{nil, "web", "Omit the target name."},
+	} {
+		var diagnostic bytes.Buffer
+		err := PrintError(Streams{ErrTerminal: true, Err: &diagnostic}, &service.InputError{Err: &project.TargetError{Names: test.names, Requested: test.requested}})
+		if err != nil || !strings.Contains(diagnostic.String(), test.want) || strings.Contains(diagnostic.String(), "apps.") {
+			t.Fatalf("%q %v", diagnostic.String(), err)
+		}
+	}
+}
+
+func TestDoctorGroupsRepeatedCredentialFailureOnlyOnTerminal(t *testing.T) {
+	failure := auth.MissingCredentials("/missing")
+	result := service.DoctorResult{Failed: true}
+	for _, name := range []string{"Credentials", "Context"} {
+		result.Checks = append(result.Checks, service.Check{Name: name, Status: "failed", Detail: failure.Error(), Cause: failure})
+	}
+	for _, test := range []struct {
+		terminal bool
+		count    int
+	}{{true, 1}, {false, 2}} {
+		var out bytes.Buffer
+		err := NewRenderer(Streams{Out: &out, OutTerminal: test.terminal}, "human").Doctor(result)
+		if test.terminal && !strings.Contains(out.String(), "\n       Run coolship login") {
+			t.Fatalf("missing action line: %q", out.String())
+		}
+		if err != nil || strings.Count(out.String(), "coolship login") != test.count || strings.Contains(out.String(), "/missing") == test.terminal {
+			t.Fatalf("%q %v", out.String(), err)
+		}
+	}
+}
+
+func TestTerminalUncertainDeploymentPreservesRecoveryDetails(t *testing.T) {
+	var diagnostic bytes.Buffer
+	failure := &coolify.UncertainSubmissionError{ResourceUUID: "a1", Err: context.Canceled}
+	if err := PrintError(Streams{ErrTerminal: true, Err: &diagnostic}, failure); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"a1", "uncertain", "coolship deployments", "interrupted"} {
+		if !strings.Contains(diagnostic.String(), want) {
+			t.Fatalf("missing %q in %q", want, diagnostic.String())
+		}
 	}
 }

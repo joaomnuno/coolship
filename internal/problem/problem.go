@@ -20,7 +20,7 @@ import (
 	"github.com/joaomnuno/coolship/internal/resolver"
 )
 
-// Code is a stable identifier printed as "Error [code]:" and in the JSON
+// Code is a stable identifier in detailed diagnostics and the JSON
 // error object. Codes are never renamed; a retired one is left unused.
 type Code string
 
@@ -97,15 +97,16 @@ const (
 // when the error says which. Instance is the URL of the instance that
 // answered, when a response says which, so a fix can log in to it again.
 type Problem struct {
-	Code     Code
-	Owner    Owner
-	Message  string
-	Hint     string
-	DocsURL  string
-	Fix      FixKind
-	FixURL   string
-	Context  string
-	Instance string
+	Selection *project.TargetError
+	Code      Code
+	Owner     Owner
+	Message   string
+	Hint      string
+	DocsURL   string
+	Fix       FixKind
+	FixURL    string
+	Context   string
+	Instance  string
 }
 
 // DocsBase is the Coolship errors page; each code is a heading on it.
@@ -248,6 +249,9 @@ func Classify(err error) (Problem, bool) {
 			p.Message = strings.Replace(p.Message, advice, "", 1)
 			break
 		}
+	}
+	if p.Code == CodeTargetNotSelected {
+		errors.As(err, &p.Selection)
 	}
 	p.Context = found.context
 	p.Instance = found.instance

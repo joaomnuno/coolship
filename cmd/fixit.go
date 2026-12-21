@@ -104,7 +104,7 @@ func (f *fixer) offer(ctx context.Context, failure error) error {
 	if found.Code == problem.CodeNotLinked && f.followUp == "" && f.name() == "deploy" {
 		return f.offerDeploySetup(ctx, prompter)
 	}
-	if err := ui.ReportError(f.streams, "human", failure); err != nil {
+	if err := ui.ReportBeforeFix(f.streams, failure, found); err != nil {
 		return failure
 	}
 	args, fixed, err := f.fix(ctx, prompter, found)
@@ -198,8 +198,7 @@ func (f *fixer) fix(ctx context.Context, prompter *ui.Prompter, found problem.Pr
 	loginGlobals := withoutTargetFlag(globals)
 	switch found.Fix {
 	case problem.FixLogin:
-		f.say("Coolship can run coolship login here, then run coolship " + f.name() + " again.")
-		if yes, err := prompter.YesNo(ctx, "Set it up now?", true); err != nil || !yes {
+		if yes, err := prompter.YesNo(ctx, "Log in now and continue with coolship "+f.name()+"?", true); err != nil || !yes {
 			return nil, false, err
 		}
 		return f.args, true, f.execute(ctx, append([]string{"login"}, loginGlobals...))
@@ -229,6 +228,23 @@ func (f *fixer) linkProject(ctx context.Context, prompter *ui.Prompter, globals 
 	})
 	if err != nil || choice == "leave" {
 		return false, err
+	}
+	// A first run can need both login and linking. Do this before the
+	// selector tries to list projects, without recursively retrying a command.
+	if !f.environmentCredentials() {
+		saved, err := f.app.Contexts(f.serviceOptions())
+		if err != nil {
+			return false, err
+		}
+		if len(saved) == 0 {
+			yes, err := prompter.YesNo(ctx, "Log in to Coolify to continue?", true)
+			if err != nil || !yes {
+				return false, err
+			}
+			if err := f.execute(ctx, append([]string{"login"}, withoutTargetFlag(globals)...)); err != nil {
+				return false, err
+			}
+		}
 	}
 	// The original command runs next. Setup leaves deployment to that command.
 	err = f.execute(ctx, append([]string{choice}, globals...), withRerunPending())

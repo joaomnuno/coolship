@@ -63,7 +63,7 @@ export function CodeBlock({
   const lines = tokenize(code, lang);
   return (
     <TerminalFrame title={title} className={className}>
-      <pre className="m-0 overflow-x-auto px-4 py-3.5 font-mono text-[0.82rem] leading-relaxed">
+      <pre className="m-0 px-4 py-3.5 font-mono text-[0.82rem] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
         <code>
           {lines.map((tokens, i) => (
             <span key={i} className="block min-h-[1lh]">

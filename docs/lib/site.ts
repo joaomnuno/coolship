@@ -7,8 +7,7 @@ export const siteName = "Coolship";
 export const siteDescription =
   "A project-local developer CLI for Coolify: link a repository to its Coolify application once, then deploy, read logs, and sync variables from the terminal.";
 
-export const installCommand =
-  "curl -fsSL https://raw.githubusercontent.com/joaomnuno/coolship/main/scripts/install.sh | sh";
+export const installCommand = `curl -fsSL ${siteUrl}/install.sh | sh`;
 
 /** The install script's source on GitHub, linked from the install block. */
 export const installScriptUrl = `${repo.url}/blob/${repo.branch}/scripts/install.sh`;
@@ -18,7 +17,7 @@ export const installScriptUrl = `${repo.url}/blob/${repo.branch}/scripts/install
  * without network access (both Dockerfiles), so this is not read from the
  * GitHub API; bump it when a release is tagged.
  */
-export const latestVersion = "v0.4.0";
+export const latestVersion = "v0.5.0";
 
 /** The Coolify version every command was verified against (README, Server compatibility). */
 export const verifiedCoolifyVersion = "4.3.18";

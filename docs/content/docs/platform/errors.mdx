@@ -4,10 +4,10 @@ description: The stable code each known failure carries, what it means, and how 
 icon: TriangleAlert
 ---
 
-When Coolship recognizes a failure, it prints a stable code with it, a hint, and a link to the page that explains the fix:
+Terminal errors give a short explanation and a next step. For a known error, use `--verbose` to see the stable code, hint and documentation link. Redirecting stderr or selecting JSON also keeps the detailed diagnostic.
 
 ```text
-$ coolship status
+$ coolship status --verbose
 Error [api_disabled]: read project for binding: Coolify GET /projects/p0kq4g8wcs8o4gkkwwk4s0gc: HTTP 403 Forbidden: API is disabled.
 Hint: API access is turned off on this Coolify instance. An instance admin can turn it on in Coolify under Settings, Advanced, API access.
 Docs: https://coolify.io/docs/api/ip-allowlist
@@ -173,7 +173,7 @@ Any other failure. Exit code `1`.
 
 ### checks_failed
 
-`doctor` found at least one failed check. With `--format json`, `doctor` prints its checks with `"failed": true` on stdout in place of an error object, so the result stays one JSON value. Exit code `1`.
+`doctor` found at least one failed check. With `--format json`, `doctor` includes the checks and `"failed": true` in the error document’s `result`. Exit code `1`.
 
 ### interrupted
 

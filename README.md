@@ -2,55 +2,24 @@
 
 > A project-local developer CLI for Coolify.
 
-Coolship aims to bring a **Wrangler-like developer experience** to [Coolify](https://coolify.io/), focused on the workflow between your local project and its deployed application.
-
-Documentation: [coolship.itrocas.com](https://coolship.itrocas.com) — get started, concepts, a reference page per command, guides, and limits, also published as Markdown and `llms.txt` for assistants. The site lives in [`docs/`](docs/README.md).
-
-Instead of repeatedly dealing with application UUIDs, projects, environments, and dashboard navigation, Coolship links a local repository to a Coolify application and lets you work with it directly from the terminal.
+Link a repository once, then deploy, check status and read logs from that directory.
 
 ```bash
-coolship link
-coolship status
+coolship login        # Skip if you already use Coolify CLI
+coolship link         # Choose an existing application, or use coolship init for a new one
 coolship deploy
-coolship logs
-coolship open
+coolship logs --follow
 ```
 
-## Why?
+Coolify builds from its configured source and branch. Push your changes first.
+Run `coolship` for a short guide, `coolship env` for dotenv commands or
+`coolship --help` for every command and flag.
 
-Coolify already has [`coolify-cli`](https://github.com/coollabsio/coolify-cli), which provides command-line access to Coolify and its resources.
-
-Coolship is **not intended to replace it** or become another general-purpose Coolify administration CLI.
-
-The distinction is:
-
-* **`coolify-cli`** manages Coolify resources.
-* **Coolship** manages the developer workflow around the project you're currently working on.
-
-The goal is for commands to understand the current repository automatically.
-
-Instead of:
-
-```bash
-coolify deploy uuid <application-uuid>
-```
-
-the workflow could simply be:
-
-```bash
-cd my-project
-coolship deploy
-```
-
-because the repository is already linked to the correct Coolify project, environment, and application.
-
-## Status
-
-🚧 **Early development.** `init`, `link`, `status`, `deploy`, `deployments`, `cancel`, `stop`, `start`, `restart`, `logs`, `open`, `unlink`, `delete`, `config`, `doctor`, `env pull|diff|push`, `preview`, `dev`, and `login` are implemented, tested, and verified against live Coolify instances, with the core end-to-end suite re-verified on 4.7.10 — see [Server compatibility](#server-compatibility) for what that does and does not cover. `domain` and `domain set` are implemented and tested too, and both have now been confirmed against a live instance (a read, and a `domain set` that reapplies the current domains).
-
-Ideas, feedback, and contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+[Documentation](https://coolship.itrocas.com) · [Server compatibility](#server-compatibility) · [Contributing](CONTRIBUTING.md)
 
 ## Install
+
+[Coolship v0.5.0](https://github.com/joaomnuno/coolship/releases/tag/v0.5.0) preserves existing logins and project bindings. Check the [migration guide](docs/content/docs/guides/beta-migration.mdx) before upgrading scripts.
 
 On Linux (glibc or musl) and macOS, amd64 or arm64:
 
@@ -60,11 +29,11 @@ curl -fsSL https://raw.githubusercontent.com/joaomnuno/coolship/main/scripts/ins
 
 The script downloads the release archive from GitHub Releases, checks its SHA-256 against the release's `checksums.txt`, installs `coolship` into `$HOME/.local/bin`, and prints the installed version plus a one-liner for your shell if that directory is not on `PATH`. In a terminal it ends with the Coolship banner: the tile beside the version, `Installation complete.`, the installed path, and the next steps, `coolship login` to get started and `coolship alias` for the `cs` shortcut. `NO_COLOR` or `TERM=dumb` drops the colour; piped output and `--quiet` print a single `Installed` line instead. It needs `curl` or `wget`, `tar`, and `sha256sum` or `shasum`; it never asks a question and never runs `sudo` (if you point it at a system directory it prints the command to run instead). Windows is not supported by the script; build from source or use WSL.
 
-Overrides, as environment variables or flags (`sh -s -- --version 0.4.0 --dir /opt/bin`):
+Overrides, as environment variables or flags (`sh -s -- --version 0.5.0 --dir /opt/bin`):
 
 | Variable               | Flag                         | Default            | Meaning                                                              |
 | ---------------------- | ---------------------------- | ------------------ | -------------------------------------------------------------------- |
-| `COOLSHIP_VERSION`     | `--version`                  | latest             | Release to install; a pre-release such as `0.4.0-rc.1` must be named |
+| `COOLSHIP_VERSION`     | `--version`                  | latest             | Release to install; a pre-release such as `0.5.0-rc.1` must be named |
 | `COOLSHIP_INSTALL_DIR` | `--dir`                      | `$HOME/.local/bin` | Directory to install into, created if missing                        |
 |                        | `--dry-run`                  |                    | Resolve the version and print what would happen                      |
 |                        | `--preview [VERSION] [PATH]` |                    | Print the banner for VERSION at PATH without downloading anything    |
@@ -113,7 +82,7 @@ A Tab never makes an HTTP request, so it cannot hang on an unreachable instance 
 
 ### Releases
 
-Every `vX.Y.Z` tag publishes a [GitHub Release](https://github.com/joaomnuno/coolship/releases) with `coolship_<version>_<os>_<arch>.tar.gz` archives (`.zip` on Windows) for Linux, macOS, and Windows on amd64 and arm64, plus a `checksums.txt` of SHA-256 sums. Tags with a suffix such as `v0.4.0-rc.1` and the rolling `nightly` build from `main` are marked as pre-releases; `latest` always points at the newest full release.
+Every `vX.Y.Z` tag publishes a [GitHub Release](https://github.com/joaomnuno/coolship/releases) with `coolship_<version>_<os>_<arch>.tar.gz` archives (`.zip` on Windows) for Linux, macOS, and Windows on amd64 and arm64, plus a `checksums.txt` of SHA-256 sums. Tags with a suffix such as `v0.5.0-rc.1` and the rolling `nightly` build from `main` are marked as pre-releases; `latest` always points at the newest full release.
 
 ## Getting started
 
@@ -304,7 +273,7 @@ Last deployment: nmfvbbn3 finished (0cd7c4a) 12 min ago
 
 Deploy the linked application using the source and branch **already configured in Coolify**. This does not upload your worktree or push local commits.
 
-In an interactive terminal, `deploy` offers to link an unlinked project. Choose an existing application or create one, then Coolship continues the original deploy. Choosing **No** ends the command quietly. Noninteractive runs return `not_linked` with setup instructions.
+In an interactive terminal, `deploy` offers to link an unlinked project. Choose an existing application or create one. If you have no saved login or environment credentials, setup offers to log in before listing projects. Coolship then continues the original deploy. Choosing **No** ends the command quietly. Noninteractive runs return `not_linked` with setup instructions.
 
 ```bash
 coolship deploy                  # wait for the deployment to finish
@@ -645,7 +614,7 @@ Both are required together, and the pair cannot be combined with `--context` or 
 
 ## Output and exit codes
 
-See the [beta migration guide](docs/content/docs/guides/beta-migration.mdx) for changes to existing scripts and the [release matrix](docs/beta-validation.md) for what was verified.
+See the [v0.5 migration guide](docs/content/docs/guides/beta-migration.mdx) for changes to existing scripts and the [release matrix](docs/beta-validation.md) for what was verified.
 
 Results go to stdout; prompts, progress, and diagnostics go to stderr, so piping stdout stays useful. `--format json` prints one result object, and `logs --format json` prints newline-delimited events.
 
@@ -653,7 +622,15 @@ With `color = "auto"`, Coolship styles each human output stream when it goes to 
 
 `--verbose` prints one line on stderr per request Coolship sends (method, URL, status, time) and streams build logs; `--debug` adds every request and response with the token masked to its last four characters and secret values in bodies (variable values, private keys, passwords, tokens) shown as `[redacted]`; set `COOLSHIP_DEBUG_UNREDACTED=1` to see bodies exactly as sent. Both are long-only, since `-v` is the version. `COOLSHIP_VERBOSITY=normal|verbose|debug` sets the level in CI, and the `verbosity` preference sets the default. Stdout and `--format json` are the same at every level.
 
-A failure Coolship recognizes is printed on stderr with a stable [error code](https://coolship.itrocas.com/docs/platform/errors), a hint, and a documentation link:
+At normal verbosity, terminal errors explain what happened and how to continue. For example, from a repository root with a named target under a subdirectory, you may see
+
+```text
+$ coolship status
+Error: Choose an application for this directory.
+Use --target site.
+```
+
+Run `coolship status --target site` in that example. To see the stable [error code](https://coolship.itrocas.com/docs/platform/errors) and documentation link, use `--verbose`. Redirected stderr and JSON mode also retain the detailed diagnostic.
 
 ```text
 Error [api_disabled]: list projects for binding: Coolify GET /projects: HTTP 403 Forbidden: API is disabled.
@@ -663,7 +640,7 @@ Docs: https://coolify.io/docs/api/ip-allowlist
 
 The catalog covers missing credentials and contexts, unlinked directories, invalid `coolship.toml`, missing or ambiguous resources, a rejected token, Coolify's three access refusals (API disabled, IP not allowed, missing permissions), redirects, rate limits, a full deployment queue, server errors, and network and TLS failures. Problems in Coolify's own setup link to Coolify's documentation. Any other failure is one plain `Error:` line. With `--json` or `--format json`, stdout gets a single failure document with `error` and an optional `result`. The exit code stays the same. Transport failures are named in fixed words and never repeat the transport's own text, which can carry a URL.
 
-In a terminal, some of those failures come with an offer to fix them, `Set it up now? [Y/n]`: log in when there are no credentials, log in again when the token is rejected, link or init an unlinked directory, pick a saved context, or open the Coolify page where an admin changes the setting. After the fix the command runs again, asking `Continue with coolship deploy?` first when it changes something. `link` and `init` end with up to three next steps read from the application (`env push`, `domain set`, `deploy`, or `logs` and `open`), and `init` asks `Deploy now? [y/N]`. `coolship config set hints false` turns off hints, that question, and fix offers; none of them appear with `--format json`, in CI, or off a terminal.
+In a terminal, Coolship can offer to fix common problems. It can log in when there are no credentials, log in again when the token is rejected, link or init an unlinked directory, pick a saved context, or open the Coolify page where an admin changes the setting. After the fix the command runs again, asking `Continue with coolship deploy?` first when it changes something. `link` and `init` end with up to three next steps read from the application (`env push`, `domain set`, `deploy`, or `logs` and `open`), and `init` asks `Deploy now? [y/N]`. `coolship config set hints false` turns off hints, that question, and fix offers; none of them appear with `--format json`, in CI, or off a terminal.
 
 Two commands answer with a status and no message, like `git diff --exit-code`: `env diff --exit-code` when there are differences (the diff is the message), and `dev`, which exits with its child's status after the child has printed what it had to say. Deployment failures put the known UUID, last observed status, and URL in `result`. `doctor` includes its failed checks in `result`. Runtime logs use NDJSON with a final `type: "error"` event when the stream fails. `dev` requires human output.
 
@@ -725,7 +702,7 @@ make e2e
 
 ## Planned
 
-Every command from the original brief is implemented, and `init` creates applications from public and private repositories. Remaining directions are tracked in [ROADMAP.md](ROADMAP.md): sharing packages with `coolify-cli` once their interfaces settle.
+The [roadmap](ROADMAP.md) prioritizes easier setup and recovery when a command fails.
 
 ## What Coolship is not
 
