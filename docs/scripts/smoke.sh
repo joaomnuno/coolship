@@ -63,11 +63,23 @@ until curl -sSf -o /dev/null "$base/" 2>/dev/null; do
   sleep 1
 done
 
-check home              /                                200 text/html     'Link once, then ship'
+check home              /                                200 text/html     'Link once, then ship
+From login to deployment
+coolship login
+coolship link
+coolship deploy
+coolship logs'
+installs=$(grep -o 'id="install"' "$tmp" | wc -l | tr -d ' ')
+if [ "$installs" = 1 ]; then echo "ok   home: one install block"
+else echo "FAIL home: $installs install blocks, want 1"; failed=1; fi
 check docs-index        /docs                            200 text/html     'Coolship brings a Wrangler-like'
 header docs-index       Vary                             Accept
 check command-page      /docs/commands/deploy            200 text/html     'observe exactly that deployment'
 header command-page     Vary                             Accept
+check beta-migration    /docs/guides/beta-migration       200 text/html     'Upgrade to Coolship v0.5'
+check context-page      /docs/commands/context           200 text/html     'context current'
+check beta-markdown     /docs/guides/beta-migration.md    200 text/markdown '^# Upgrade to Coolship v0.5$'
+check context-markdown  /docs/commands/context.md        200 text/markdown '^# context$'
 check nested-page       /docs/guides/ci                  200 text/html     'COOLSHIP_TOKEN'
 # Every error code links to a heading on this page (internal/problem).
 check errors-page       /docs/platform/errors            200 text/html     'deployment_queue_full'

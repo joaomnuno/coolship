@@ -19,6 +19,8 @@ Run `coolship` for a short guide, `coolship env` for dotenv commands or
 
 ## Install
 
+[Coolship v0.5.0](https://github.com/joaomnuno/coolship/releases/tag/v0.5.0) preserves existing logins and project bindings. Check the [migration guide](docs/content/docs/guides/beta-migration.mdx) before upgrading scripts.
+
 On Linux (glibc or musl) and macOS, amd64 or arm64:
 
 ```bash
@@ -27,11 +29,11 @@ curl -fsSL https://raw.githubusercontent.com/joaomnuno/coolship/main/scripts/ins
 
 The script downloads the release archive from GitHub Releases, checks its SHA-256 against the release's `checksums.txt`, installs `coolship` into `$HOME/.local/bin`, and prints the installed version plus a one-liner for your shell if that directory is not on `PATH`. In a terminal it ends with the Coolship banner: the tile beside the version, `Installation complete.`, the installed path, and the next steps, `coolship login` to get started and `coolship alias` for the `cs` shortcut. `NO_COLOR` or `TERM=dumb` drops the colour; piped output and `--quiet` print a single `Installed` line instead. It needs `curl` or `wget`, `tar`, and `sha256sum` or `shasum`; it never asks a question and never runs `sudo` (if you point it at a system directory it prints the command to run instead). Windows is not supported by the script; build from source or use WSL.
 
-Overrides, as environment variables or flags (`sh -s -- --version 0.4.0 --dir /opt/bin`):
+Overrides, as environment variables or flags (`sh -s -- --version 0.5.0 --dir /opt/bin`):
 
 | Variable               | Flag                         | Default            | Meaning                                                              |
 | ---------------------- | ---------------------------- | ------------------ | -------------------------------------------------------------------- |
-| `COOLSHIP_VERSION`     | `--version`                  | latest             | Release to install; a pre-release such as `0.4.0-rc.1` must be named |
+| `COOLSHIP_VERSION`     | `--version`                  | latest             | Release to install; a pre-release such as `0.5.0-rc.1` must be named |
 | `COOLSHIP_INSTALL_DIR` | `--dir`                      | `$HOME/.local/bin` | Directory to install into, created if missing                        |
 |                        | `--dry-run`                  |                    | Resolve the version and print what would happen                      |
 |                        | `--preview [VERSION] [PATH]` |                    | Print the banner for VERSION at PATH without downloading anything    |
@@ -80,7 +82,7 @@ A Tab never makes an HTTP request, so it cannot hang on an unreachable instance 
 
 ### Releases
 
-Every `vX.Y.Z` tag publishes a [GitHub Release](https://github.com/joaomnuno/coolship/releases) with `coolship_<version>_<os>_<arch>.tar.gz` archives (`.zip` on Windows) for Linux, macOS, and Windows on amd64 and arm64, plus a `checksums.txt` of SHA-256 sums. Tags with a suffix such as `v0.4.0-rc.1` and the rolling `nightly` build from `main` are marked as pre-releases; `latest` always points at the newest full release.
+Every `vX.Y.Z` tag publishes a [GitHub Release](https://github.com/joaomnuno/coolship/releases) with `coolship_<version>_<os>_<arch>.tar.gz` archives (`.zip` on Windows) for Linux, macOS, and Windows on amd64 and arm64, plus a `checksums.txt` of SHA-256 sums. Tags with a suffix such as `v0.5.0-rc.1` and the rolling `nightly` build from `main` are marked as pre-releases; `latest` always points at the newest full release.
 
 ## Getting started
 
@@ -612,7 +614,7 @@ Both are required together, and the pair cannot be combined with `--context` or 
 
 ## Output and exit codes
 
-See the [beta migration guide](docs/content/docs/guides/beta-migration.mdx) for changes to existing scripts and the [release matrix](docs/beta-validation.md) for what was verified.
+See the [v0.5 migration guide](docs/content/docs/guides/beta-migration.mdx) for changes to existing scripts and the [release matrix](docs/beta-validation.md) for what was verified.
 
 Results go to stdout; prompts, progress, and diagnostics go to stderr, so piping stdout stays useful. `--format json` prints one result object, and `logs --format json` prints newline-delimited events.
 

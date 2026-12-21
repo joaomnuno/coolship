@@ -7,6 +7,9 @@ change command behavior; the changelog says when they do.
 
 ## [Unreleased]
 
+### Changed
+- Shortened the homepage to one install command, the everyday login, link, and deploy workflow, and short examples with links to the reference.
+
 ## [0.5.0] - 2026-12-21
 
 ### Added
