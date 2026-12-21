@@ -68,7 +68,8 @@ From login to deployment
 coolship login
 coolship link
 coolship deploy
-coolship logs'
+coolship logs
+joaomnuno/tap/coolship'
 installs=$(grep -o 'id="install"' "$tmp" | wc -l | tr -d ' ')
 if [ "$installs" = 1 ]; then echo "ok   home: one install block"
 else echo "FAIL home: $installs install blocks, want 1"; failed=1; fi
