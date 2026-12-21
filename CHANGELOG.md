@@ -7,8 +7,11 @@ change command behavior; the changelog says when they do.
 
 ## [Unreleased]
 
+### Added
+- Added a Homebrew formula for installing and upgrading Coolship on Apple Silicon and Intel Macs.
+
 ### Changed
-- Shortened the homepage to one install command, the everyday login, link, and deploy workflow, and short examples with links to the reference.
+- Shortened the homepage to installation options, the everyday login, link, and deploy workflow, and short examples with links to the reference.
 
 ## [0.5.0] - 2026-12-21
 

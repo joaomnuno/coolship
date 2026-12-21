@@ -21,6 +21,19 @@ Run `coolship` for a short guide, `coolship env` for dotenv commands or
 
 [Coolship v0.5.0](https://github.com/joaomnuno/coolship/releases/tag/v0.5.0) preserves existing logins and project bindings. Check the [migration guide](docs/content/docs/guides/beta-migration.mdx) before upgrading scripts.
 
+### macOS with Homebrew
+
+On Apple Silicon or Intel, install from the [Coolship tap](https://github.com/joaomnuno/homebrew-tap).
+
+```bash
+brew install joaomnuno/tap/coolship
+coolship --version
+```
+
+Upgrade with `brew upgrade joaomnuno/tap/coolship`. If you previously used the shell installer, run `type -a coolship` to check which copy your shell uses.
+
+### Shell installer
+
 On Linux (glibc or musl) and macOS, amd64 or arm64:
 
 ```bash
